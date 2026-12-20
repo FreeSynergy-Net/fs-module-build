@@ -12,6 +12,6 @@ jobs:
   msrv:
     uses: FreeSynergy-Net/fs-tool-release/.github/workflows/ci.yml@cf908a3c1ebe8a560e8dbb1b4fb6334bc5eeebf8
     with:
-      msrv: "1.89"
+      msrv: "1.91"
       rules: false
       licences: false
