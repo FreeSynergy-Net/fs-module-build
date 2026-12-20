@@ -1,0 +1,27 @@
+[package]
+name = "fs-build-mcp"
+description = "The build queue over MCP: build.run, build.result and build.list for an AI seat; off unless a human turns it on"
+version.workspace = true
+authors.workspace = true
+repository.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = ["freesynergy"]
+
+[[bin]]
+name = "fs-build-mcp"
+path = "src/main.rs"
+
+[dependencies]
+fs-build = { path = "../fs-build", version = "0.0.1", registry = "freesynergy" }
+# DEV-ONLY (CLAUDE.md 4b): serve::build is on the branch unreviewed/b1b-build-calls of fs-kernel-interfaces, not tagged yet.
+# Replace by the registry versions at the tag of the interfaces line that carries it.
+fs-kernel-mcp = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "943b65c99412868bd99ecada614199c65ef9897a" }
+fs-kernel-interfaces = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "943b65c99412868bd99ecada614199c65ef9897a" }
+capnp-compiler = { version = "0.2.3", default-features = false }
+fs-types = { version = "0.1.11", registry = "freesynergy" }
+futures = "0.3"
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }

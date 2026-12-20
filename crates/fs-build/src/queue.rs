@@ -5,7 +5,7 @@
 //! standing service is the same loop without an own run (`fs-build serve`). The run object is the truth.
 
 use std::path::Path;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use crate::run::now;
 use crate::{BuildRun, CargoRunner, Error, PackageName, Pipes, Result, RunId, RunState, RunStore, Settings, What};
@@ -85,9 +85,18 @@ impl<S: RunStore> Queue<S> {
     /// # Errors
     /// When the run is unknown or the store fails.
     pub fn wait(&self, id: &RunId) -> Result<BuildRun> {
+        self.wait_for(id, None)
+    }
+
+    /// Like [`Queue::wait`], but gives up after `limit` and returns the run as it is then (not over).
+    ///
+    /// # Errors
+    /// When the run is unknown or the store fails.
+    pub fn wait_for(&self, id: &RunId, limit: Option<Duration>) -> Result<BuildRun> {
+        let deadline = limit.map(|l| Instant::now() + l);
         loop {
             let run = self.store.get(id)?;
-            if run.state.is_over() {
+            if run.state.is_over() || deadline.is_some_and(|d| Instant::now() >= d) {
                 return Ok(run);
             }
             if !self.pump()? {
