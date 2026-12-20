@@ -21,7 +21,10 @@ impl<'a> Rendering<'a> {
     /// One line for `fs-build list`.
     #[must_use]
     pub fn line(&self, run: &BuildRun) -> String {
-        let repo = run.repo.file_name().map_or_else(String::new, |n| n.to_string_lossy().into_owned());
+        let repo = run
+            .repo
+            .file_name()
+            .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
         format!(
             "{}  {:<8}  {:<6}  {}  {}  {}={} {}={}",
             run.id.as_str(),
@@ -39,12 +42,24 @@ impl<'a> Rendering<'a> {
     /// The full answer.
     #[must_use]
     pub fn answer(&self, run: &BuildRun) -> String {
-        let mut out = format!("{} {}: {}\n", self.words.say("run"), run.id.as_str(), self.words.say(run.state.word()));
+        let mut out = format!(
+            "{} {}: {}\n",
+            self.words.say("run"),
+            run.id.as_str(),
+            self.words.say(run.state.word())
+        );
         if matches!(run.state, RunState::Waiting | RunState::Running) {
             let _ = writeln!(out, "{}", self.words.say("still-running"));
             return out;
         }
-        let _ = writeln!(out, "{}={} {}={}", self.words.say("errors"), run.counts.errors, self.words.say("warnings"), run.counts.warnings);
+        let _ = writeln!(
+            out,
+            "{}={} {}={}",
+            self.words.say("errors"),
+            run.counts.errors,
+            self.words.say("warnings"),
+            run.counts.warnings
+        );
         if let Some(reason) = &run.reason {
             let _ = writeln!(out, "{}", self.words.say(reason));
         }

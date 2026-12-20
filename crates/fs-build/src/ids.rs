@@ -29,7 +29,11 @@ impl RunId {
         let ok = !text.is_empty()
             && text.len() <= 64
             && text.chars().all(|c| c.is_ascii_alphanumeric() || c == '-');
-        if ok { Ok(Self(text.to_owned())) } else { Err(Error::UnknownRun) }
+        if ok {
+            Ok(Self(text.to_owned()))
+        } else {
+            Err(Error::UnknownRun)
+        }
     }
 
     /// The id as text (file names, output).
@@ -65,8 +69,14 @@ impl PackageName {
     pub fn parse(text: &str) -> Result<Self> {
         let ok = !text.is_empty()
             && !text.starts_with('-')
-            && text.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
-        if ok { Ok(Self(text.to_owned())) } else { Err(Error::Refused("refused-package")) }
+            && text
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
+        if ok {
+            Ok(Self(text.to_owned()))
+        } else {
+            Err(Error::Refused("refused-package"))
+        }
     }
 
     /// The name as text.

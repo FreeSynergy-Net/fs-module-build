@@ -46,14 +46,23 @@ pub struct Diagnostic {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Diagnostics(pub Vec<Diagnostic>);
 
-type Key = (Level, Option<String>, Option<usize>, Option<usize>, Option<String>, String);
+type Key = (
+    Level,
+    Option<String>,
+    Option<usize>,
+    Option<usize>,
+    Option<String>,
+    String,
+);
 
 impl Diagnostics {
     /// Read cargo's `--message-format=json` stream (lines that are not messages are ignored).
     pub fn collect(stream: impl BufRead) -> Self {
         let mut merged: BTreeMap<Key, Diagnostic> = BTreeMap::new();
         for message in Message::parse_stream(stream).map_while(Result::ok) {
-            let Message::CompilerMessage(m) = message else { continue };
+            let Message::CompilerMessage(m) = message else {
+                continue;
+            };
             let level = match m.message.level {
                 DiagnosticLevel::Error | DiagnosticLevel::Ice => Level::Error,
                 DiagnosticLevel::Warning => Level::Warning,
@@ -67,14 +76,28 @@ impl Diagnostics {
                 line: span.map(|s| s.line_start),
                 column: span.map(|s| s.column_start),
                 message: m.message.message.clone(),
-                rendered: m.message.rendered.clone().unwrap_or_else(|| m.message.message.clone()),
+                rendered: m
+                    .message
+                    .rendered
+                    .clone()
+                    .unwrap_or_else(|| m.message.message.clone()),
                 packages: vec![package_name(&m.package_id.repr)],
             };
             // A summary line ("N warnings emitted") is a count, not a finding.
-            if d.file.is_none() && (d.message.contains("warning") || d.message.starts_with("aborting due to")) && d.code.is_none() {
+            if d.file.is_none()
+                && (d.message.contains("warning") || d.message.starts_with("aborting due to"))
+                && d.code.is_none()
+            {
                 continue;
             }
-            let key = (d.level, d.file.clone(), d.line, d.column, d.code.clone(), d.message.clone());
+            let key = (
+                d.level,
+                d.file.clone(),
+                d.line,
+                d.column,
+                d.code.clone(),
+                d.message.clone(),
+            );
             merged
                 .entry(key)
                 .and_modify(|e| {
@@ -102,7 +125,13 @@ fn package_name(repr: &str) -> String {
     let after_hash = repr.rsplit_once('#').map_or(repr, |(_, t)| t);
     let name = after_hash.split(['@', ' ']).next().unwrap_or(after_hash);
     if name.chars().all(|c| c.is_ascii_digit() || c == '.') {
-        repr.rsplit('/').next().unwrap_or(repr).split(['#', '@']).next().unwrap_or(repr).to_owned()
+        repr.rsplit('/')
+            .next()
+            .unwrap_or(repr)
+            .split(['#', '@'])
+            .next()
+            .unwrap_or(repr)
+            .to_owned()
     } else {
         name.to_owned()
     }

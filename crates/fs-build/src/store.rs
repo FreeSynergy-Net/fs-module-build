@@ -45,7 +45,9 @@ impl DirRunStore {
     /// When the folder cannot be made.
     pub fn open(dir: &Path) -> Result<Self> {
         fs::create_dir_all(dir)?;
-        Ok(Self { dir: dir.to_owned() })
+        Ok(Self {
+            dir: dir.to_owned(),
+        })
     }
 
     fn file(&self, id: &RunId) -> PathBuf {
@@ -55,7 +57,9 @@ impl DirRunStore {
 
 impl RunStore for DirRunStore {
     fn put(&self, run: &BuildRun) -> Result<()> {
-        let tmp = self.dir.join(format!(".{}.{}.tmp", run.id.as_str(), std::process::id()));
+        let tmp = self
+            .dir
+            .join(format!(".{}.{}.tmp", run.id.as_str(), std::process::id()));
         fs::write(&tmp, serde_json::to_vec_pretty(run)?)?;
         fs::rename(&tmp, self.file(&run.id))?;
         Ok(())
@@ -85,7 +89,11 @@ impl RunStore for DirRunStore {
 
     fn claim(&self, id: &RunId) -> Result<bool> {
         let claim = self.dir.join(format!("{}.claim", id.as_str()));
-        match fs::OpenOptions::new().write(true).create_new(true).open(claim) {
+        match fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(claim)
+        {
             Ok(_) => Ok(true),
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => Ok(false),
             Err(e) => Err(e.into()),
@@ -110,7 +118,10 @@ mod tests {
         s.put(&r).unwrap();
         assert_eq!(s.get(&r.id).unwrap(), r);
         assert_eq!(s.list().unwrap().len(), 1);
-        assert!(matches!(s.get(&RunId::parse("nope").unwrap()), Err(Error::UnknownRun)));
+        assert!(matches!(
+            s.get(&RunId::parse("nope").unwrap()),
+            Err(Error::UnknownRun)
+        ));
     }
 
     #[test]

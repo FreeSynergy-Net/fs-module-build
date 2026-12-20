@@ -38,7 +38,9 @@ impl What {
     /// Read a kind from the edge.
     #[must_use]
     pub fn parse(text: &str) -> Option<Self> {
-        [Self::Check, Self::Clippy, Self::Build, Self::Test].into_iter().find(|w| w.name() == text)
+        [Self::Check, Self::Clippy, Self::Build, Self::Test]
+            .into_iter()
+            .find(|w| w.name() == text)
     }
 }
 
@@ -125,7 +127,13 @@ pub struct BuildRun {
 impl BuildRun {
     /// A new waiting run.
     #[must_use]
-    pub fn ask(repo: PathBuf, what: What, packages: Vec<PackageName>, asked_by: String, priority: u8) -> Self {
+    pub fn ask(
+        repo: PathBuf,
+        what: What,
+        packages: Vec<PackageName>,
+        asked_by: String,
+        priority: u8,
+    ) -> Self {
         Self {
             id: RunId::fresh(),
             repo,

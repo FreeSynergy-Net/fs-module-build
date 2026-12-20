@@ -8,7 +8,10 @@ use std::path::Path;
 use std::time::{Duration, Instant};
 
 use crate::run::now;
-use crate::{BuildRun, CargoRunner, Error, PackageName, Pipes, Result, RunId, RunState, RunStore, Settings, What};
+use crate::{
+    BuildRun, CargoRunner, Error, PackageName, Pipes, Result, RunId, RunState, RunStore, Settings,
+    What,
+};
 
 /// The queue over a store.
 pub struct Queue<S: RunStore> {
@@ -34,10 +37,24 @@ impl<S: RunStore> Queue<S> {
     ///
     /// # Errors
     /// When the store cannot be written.
-    pub fn ask(&self, repo: &Path, what: What, packages: Vec<PackageName>, asked_by: &str, priority: u8) -> Result<BuildRun> {
+    pub fn ask(
+        &self,
+        repo: &Path,
+        what: What,
+        packages: Vec<PackageName>,
+        asked_by: &str,
+        priority: u8,
+    ) -> Result<BuildRun> {
         let resolved = repo.canonicalize().unwrap_or_else(|_| repo.to_owned());
-        let mut run = BuildRun::ask(resolved.clone(), what, packages, asked_by.to_owned(), priority.min(9));
-        let allowed = resolved.starts_with(&self.settings.repo_root) && resolved.join("Cargo.toml").is_file();
+        let mut run = BuildRun::ask(
+            resolved.clone(),
+            what,
+            packages,
+            asked_by.to_owned(),
+            priority.min(9),
+        );
+        let allowed =
+            resolved.starts_with(&self.settings.repo_root) && resolved.join("Cargo.toml").is_file();
         if !allowed {
             run.state = RunState::Refused;
             run.reason = Some("refused-repo".into());
@@ -58,12 +75,19 @@ impl<S: RunStore> Queue<S> {
     /// When the store or the log cannot be written.
     pub fn pump(&self) -> Result<bool> {
         self.rescue_dead_workers()?;
-        let mut waiting: Vec<_> = self.store.list()?.into_iter().filter(|r| r.state == RunState::Waiting).collect();
+        let mut waiting: Vec<_> = self
+            .store
+            .list()?
+            .into_iter()
+            .filter(|r| r.state == RunState::Waiting)
+            .collect();
         if waiting.is_empty() {
             return Ok(false);
         }
         let pipes = Pipes::new(&self.settings.slot_dir, self.settings.pipes);
-        let Some(_pipe) = pipes.try_take()? else { return Ok(false) };
+        let Some(_pipe) = pipes.try_take()? else {
+            return Ok(false);
+        };
         waiting.sort_by(|a, b| (a.priority, &a.id).cmp(&(b.priority, &b.id)));
         for mut run in waiting {
             if !self.store.claim(&run.id)? {
@@ -119,7 +143,12 @@ impl<S: RunStore> Queue<S> {
 
     /// A run whose worker process is gone is failed with that reason, so nothing waits for it forever.
     fn rescue_dead_workers(&self) -> Result<()> {
-        for mut run in self.store.list()?.into_iter().filter(|r| r.state == RunState::Running) {
+        for mut run in self
+            .store
+            .list()?
+            .into_iter()
+            .filter(|r| r.state == RunState::Running)
+        {
             if run.worker.is_some_and(|pid| !process_alive(pid)) {
                 run.state = RunState::Failed;
                 run.reason = Some("the worker process ended before the run did".into());

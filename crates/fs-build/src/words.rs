@@ -49,8 +49,25 @@ mod tests {
     #[test]
     fn every_word_the_code_names_exists() {
         let w = Words::builtin();
-        for name in ["waiting", "running", "done", "failed", "refused", "errors", "warnings", "run", "none",
-            "no-runs", "unknown-run", "refused-what", "refused-repo", "refused-package", "still-running", "log", "file-system"] {
+        for name in [
+            "waiting",
+            "running",
+            "done",
+            "failed",
+            "refused",
+            "errors",
+            "warnings",
+            "run",
+            "none",
+            "no-runs",
+            "unknown-run",
+            "refused-what",
+            "refused-repo",
+            "refused-package",
+            "still-running",
+            "log",
+            "file-system",
+        ] {
             assert!(w.has(name), "{name}");
         }
     }

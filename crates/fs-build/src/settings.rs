@@ -62,7 +62,10 @@ impl Settings {
     /// The target folder of a checkout: `<target_root>/<name>/<name>`, the shape build-slot.sh uses for a main checkout.
     #[must_use]
     pub fn target_of(&self, repo: &Path) -> PathBuf {
-        let name = repo.file_name().map_or_else(|| "root".to_owned(), |n| n.to_string_lossy().trim_start_matches('.').to_owned());
+        let name = repo.file_name().map_or_else(
+            || "root".to_owned(),
+            |n| n.to_string_lossy().trim_start_matches('.').to_owned(),
+        );
         self.target_root.join(&name).join(&name)
     }
 }

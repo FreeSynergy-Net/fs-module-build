@@ -30,7 +30,10 @@ impl Pipes {
     /// `count` pipes whose lock files live in `dir`.
     #[must_use]
     pub fn new(dir: &Path, count: usize) -> Self {
-        Self { dir: dir.to_owned(), count: count.max(1) }
+        Self {
+            dir: dir.to_owned(),
+            count: count.max(1),
+        }
     }
 
     /// Take the first free pipe, or none when all are busy.

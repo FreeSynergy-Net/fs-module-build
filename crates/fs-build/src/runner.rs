@@ -35,8 +35,14 @@ impl<'a> CargoRunner<'a> {
             return Ok(());
         };
         fs::create_dir_all(&self.settings.logs_dir)?;
-        let log_path = self.settings.logs_dir.join(format!("{}.log", run.id.as_str()));
-        let mut log = OpenOptions::new().create(true).append(true).open(&log_path)?;
+        let log_path = self
+            .settings
+            .logs_dir
+            .join(format!("{}.log", run.id.as_str()));
+        let mut log = OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(&log_path)?;
         let err_log = log.try_clone()?;
         run.log = Some(log_path);
 
@@ -67,11 +73,24 @@ impl<'a> CargoRunner<'a> {
         };
         log.write_all(&output.stdout)?;
         let diagnostics = Diagnostics::collect(BufReader::new(Cursor::new(&output.stdout)));
-        run.counts = Counts { errors: diagnostics.count(Level::Error), warnings: diagnostics.count(Level::Warning) };
+        run.counts = Counts {
+            errors: diagnostics.count(Level::Error),
+            warnings: diagnostics.count(Level::Warning),
+        };
         run.diagnostics = diagnostics.0;
-        run.state = if output.status.success() && run.counts.errors == 0 { RunState::Done } else { RunState::Failed };
+        run.state = if output.status.success() && run.counts.errors == 0 {
+            RunState::Done
+        } else {
+            RunState::Failed
+        };
         if run.state == RunState::Failed && run.counts.errors == 0 {
-            run.reason = Some(format!("cargo exited with {}; see the full log", output.status.code().map_or_else(|| "a signal".to_owned(), |c| c.to_string())));
+            run.reason = Some(format!(
+                "cargo exited with {}; see the full log",
+                output
+                    .status
+                    .code()
+                    .map_or_else(|| "a signal".to_owned(), |c| c.to_string())
+            ));
         }
         run.ended_at = Some(now());
         Ok(())

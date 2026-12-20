@@ -6,10 +6,16 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
-use fs_build::{DirRunStore, Error, PackageName, Queue, Rendering, RunId, RunState, RunStore as _, Settings, What, Words};
+use fs_build::{
+    DirRunStore, Error, PackageName, Queue, Rendering, RunId, RunState, RunStore as _, Settings,
+    What, Words,
+};
 
 #[derive(Parser)]
-#[command(name = "fs-build", about = "The FreeSynergy build queue: one answer with every diagnostic")]
+#[command(
+    name = "fs-build",
+    about = "The FreeSynergy build queue: one answer with every diagnostic"
+)]
 struct Cli {
     /// Settings file that replaces the defaults key by key.
     #[arg(long, env = "FS_BUILD_SETTINGS")]
@@ -76,9 +82,19 @@ fn go(cli: Cli, words: &Words) -> fs_build::Result<ExitCode> {
     let queue = Queue::new(settings, store);
     let show = Rendering::new(words);
     match cli.command {
-        Command::Run { wait, priority, asked_by, repo, what, packages } => {
+        Command::Run {
+            wait,
+            priority,
+            asked_by,
+            repo,
+            what,
+            packages,
+        } => {
             let what = What::parse(&what).ok_or(Error::Refused("refused-what"))?;
-            let packages = packages.iter().map(|p| PackageName::parse(p)).collect::<fs_build::Result<Vec<_>>>()?;
+            let packages = packages
+                .iter()
+                .map(|p| PackageName::parse(p))
+                .collect::<fs_build::Result<Vec<_>>>()?;
             let asked_by = asked_by.unwrap_or_else(|| format!("process {}", std::process::id()));
             let run = queue.ask(&repo, what, packages, &asked_by, priority)?;
             if !wait {
@@ -87,7 +103,11 @@ fn go(cli: Cli, words: &Words) -> fs_build::Result<ExitCode> {
             }
             let run = queue.wait(&run.id)?;
             print!("{}", show.answer(&run));
-            Ok(if run.state == RunState::Done { ExitCode::SUCCESS } else { ExitCode::from(1) })
+            Ok(if run.state == RunState::Done {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::from(1)
+            })
         }
         Command::Result { run } => {
             let run = queue.store().get(&RunId::parse(&run)?)?;
