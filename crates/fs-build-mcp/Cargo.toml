@@ -17,8 +17,8 @@ path = "src/main.rs"
 fs-build = { path = "../fs-build", version = "0.0.1", registry = "freesynergy" }
 # DEV-ONLY (CLAUDE.md 4b): serve::build is on the branch unreviewed/b1b-build-calls of fs-kernel-interfaces, not tagged yet.
 # Replace by the registry versions at the tag of the interfaces line that carries it.
-fs-kernel-mcp = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "943b65c99412868bd99ecada614199c65ef9897a" }
-fs-kernel-interfaces = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "943b65c99412868bd99ecada614199c65ef9897a" }
+fs-kernel-mcp = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "8d9fa7aaecddec3b7ddb566b0a8541b6e9d996f9" }
+fs-kernel-interfaces = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "8d9fa7aaecddec3b7ddb566b0a8541b6e9d996f9" }
 capnp-compiler = { version = "0.2.3", default-features = false }
 fs-types = { version = "0.1.11", registry = "freesynergy" }
 futures = "0.3"
