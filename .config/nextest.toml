@@ -1,0 +1,13 @@
+# cargo-nextest profiles for fs-module-build (little tests, run once per module: CLAUDE.md section 4).
+[profile.default]
+fail-fast = false
+
+[profile.quick]
+fail-fast = true
+retries = 0
+slow-timeout = { period = "30s", terminate-after = 4 }
+
+[profile.release]
+fail-fast = false
+retries = 0
+slow-timeout = { period = "60s", terminate-after = 10 }

@@ -1,0 +1,155 @@
+//! The run object: one build or check, its request, its state and its result.
+//!
+//! Pattern: Command – a stored request with its outcome; the state moves only forward
+//! (waiting → running → done / failed / refused).
+
+use std::path::PathBuf;
+
+use serde::{Deserialize, Serialize};
+
+use crate::{Diagnostic, PackageName, RunId};
+
+/// What kind of run is asked.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum What {
+    /// `cargo check`.
+    Check,
+    /// `cargo clippy`.
+    Clippy,
+    /// `cargo build` (never a release build).
+    Build,
+    /// Tests (`cargo nextest`), not served yet.
+    Test,
+}
+
+impl What {
+    /// The name the settings use for this kind.
+    #[must_use]
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Check => "check",
+            Self::Clippy => "clippy",
+            Self::Build => "build",
+            Self::Test => "test",
+        }
+    }
+
+    /// Read a kind from the edge.
+    #[must_use]
+    pub fn parse(text: &str) -> Option<Self> {
+        [Self::Check, Self::Clippy, Self::Build, Self::Test].into_iter().find(|w| w.name() == text)
+    }
+}
+
+/// Where a run is in its life.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum RunState {
+    /// In the queue.
+    Waiting,
+    /// A pipe holds it.
+    Running,
+    /// Cargo finished without an error.
+    Done,
+    /// Cargo finished with errors, or could not start.
+    Failed,
+    /// Refused before cargo ran.
+    Refused,
+}
+
+impl RunState {
+    /// The word name of the state.
+    #[must_use]
+    pub fn word(self) -> &'static str {
+        match self {
+            Self::Waiting => "waiting",
+            Self::Running => "running",
+            Self::Done => "done",
+            Self::Failed => "failed",
+            Self::Refused => "refused",
+        }
+    }
+
+    /// No further change will happen.
+    #[must_use]
+    pub fn is_over(self) -> bool {
+        matches!(self, Self::Done | Self::Failed | Self::Refused)
+    }
+}
+
+/// The counts that lead every answer.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Counts {
+    /// Errors (each listed once).
+    pub errors: usize,
+    /// Warnings (each listed once).
+    pub warnings: usize,
+}
+
+/// One build or check as an object.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct BuildRun {
+    /// Its id.
+    pub id: RunId,
+    /// The repo folder.
+    pub repo: PathBuf,
+    /// What is asked.
+    pub what: What,
+    /// The packages (`-p`), empty = the workspace.
+    pub packages: Vec<PackageName>,
+    /// Who asked (the seat or the process).
+    pub asked_by: String,
+    /// 0 = first.
+    pub priority: u8,
+    /// Where it is.
+    pub state: RunState,
+    /// Moments, milliseconds since the epoch.
+    pub asked_at: u128,
+    /// When a pipe took it.
+    pub started_at: Option<u128>,
+    /// When it ended.
+    pub ended_at: Option<u128>,
+    /// The sorted result.
+    pub diagnostics: Vec<Diagnostic>,
+    /// Counts of the result.
+    pub counts: Counts,
+    /// The process that holds the run while it is running (to notice a dead worker).
+    pub worker: Option<u32>,
+    /// The full raw log (a file, never /tmp).
+    pub log: Option<PathBuf>,
+    /// Why it was refused or could not start (a word name or a short fact).
+    pub reason: Option<String>,
+}
+
+impl BuildRun {
+    /// A new waiting run.
+    #[must_use]
+    pub fn ask(repo: PathBuf, what: What, packages: Vec<PackageName>, asked_by: String, priority: u8) -> Self {
+        Self {
+            id: RunId::fresh(),
+            repo,
+            what,
+            packages,
+            asked_by,
+            priority,
+            state: RunState::Waiting,
+            asked_at: now(),
+            started_at: None,
+            ended_at: None,
+            diagnostics: Vec::new(),
+            counts: Counts::default(),
+            worker: None,
+            log: None,
+            reason: None,
+        }
+    }
+}
+
+/// Now, in milliseconds since the epoch.
+#[must_use]
+pub fn now() -> u128 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_millis())
+}

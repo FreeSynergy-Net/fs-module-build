@@ -1,0 +1,34 @@
+[package]
+name = "fs-build"
+description = "The build queue of FreeSynergy: every build or check is a run object, N pipes, one answer with every diagnostic sorted"
+version.workspace = true
+authors.workspace = true
+repository.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = ["freesynergy"]
+
+[lib]
+name = "fs_build"
+
+[[bin]]
+name = "fs-build"
+path = "src/main.rs"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "0.9"
+# Parses cargo's JSON messages: we write no parser of our own (design: build-queue cut, section 2.4).
+cargo_metadata = "0.23"
+# The slot lock files build.lock.N shared with build-slot.sh (same flock), also on Windows.
+fs4 = "0.13"
+thiserror = "2"
+clap = { version = "4.6", features = ["derive", "env"] }
+
+[dev-dependencies]
+tempfile = "3"
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }

@@ -1,0 +1,35 @@
+# The words the command line shows (named, all languages inside: section 7a.8 / 7a.12; the text object crate replaces this loader).
+[waiting]
+en = "waiting"
+[running]
+en = "running"
+[done]
+en = "done"
+[failed]
+en = "failed"
+[refused]
+en = "refused"
+[errors]
+en = "errors"
+[warnings]
+en = "warnings"
+[run]
+en = "run"
+[none]
+en = "no diagnostics"
+[no-runs]
+en = "no runs yet"
+[unknown-run]
+en = "no such run"
+[refused-what]
+en = "this kind of run is not supported yet"
+[refused-repo]
+en = "the repo is outside the allowed folder"
+[refused-package]
+en = "a package name may only hold letters, digits, dash and underscore"
+[still-running]
+en = "still running, ask again"
+[log]
+en = "full log"
+[file-system]
+en = "file system"
