@@ -1,0 +1,117 @@
+//! Kit rows of the queue: deadline of a limited wait, stale claims, refused repos.
+
+use super::*;
+use crate::DirRunStore;
+
+fn queue(dir: &Path) -> Queue<DirRunStore> {
+    let mut s = Settings::builtin().unwrap();
+    s.runs_dir = dir.join("runs");
+    s.logs_dir = dir.join("logs");
+    s.slot_dir = dir.to_owned();
+    s.repo_root = dir.to_owned();
+    s.poll_seconds = 1;
+    let store = DirRunStore::open(&s.runs_dir).unwrap();
+    Queue::new(s, store)
+}
+
+fn repo(dir: &Path) -> std::path::PathBuf {
+    let r = dir.join("r");
+    std::fs::create_dir_all(&r).unwrap();
+    std::fs::write(r.join("Cargo.toml"), "").unwrap();
+    r
+}
+
+#[test]
+fn a_wait_with_a_limit_returns_at_its_deadline_and_runs_nothing() {
+    let dir = tempfile::tempdir().unwrap();
+    let q = queue(dir.path());
+    let run = q
+        .ask(&repo(dir.path()), What::Check, vec![], "t", 5)
+        .unwrap();
+    let start = Instant::now();
+    let seen = q.wait_for(&run.id, Duration::from_millis(300)).unwrap();
+    assert_eq!(seen.state, RunState::Waiting, "the waiter did not run it");
+    assert!(start.elapsed() < Duration::from_secs(3));
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn a_claim_whose_process_really_ended_is_given_back() {
+    let dir = tempfile::tempdir().unwrap();
+    let q = queue(dir.path());
+    let run = q
+        .ask(&repo(dir.path()), What::Check, vec![], "t", 5)
+        .unwrap();
+    assert!(q.store().claim(&run.id).unwrap());
+    // the claimer ends: a child that ran and was waited for names a process id that is gone
+    let mut child = std::process::Command::new("true").spawn().unwrap();
+    let gone = child.id();
+    child.wait().unwrap();
+    std::fs::write(
+        dir.path()
+            .join("runs")
+            .join(format!("{}.claim", run.id.as_str())),
+        gone.to_string(),
+    )
+    .unwrap();
+    q.rescue_dead_workers().unwrap();
+    assert!(q.store().claim(&run.id).unwrap(), "the run is taken again");
+}
+
+#[test]
+fn an_empty_claim_older_than_the_setting_is_stale_a_young_one_is_not() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut q = queue(dir.path());
+    let run = q
+        .ask(&repo(dir.path()), What::Check, vec![], "t", 5)
+        .unwrap();
+    std::fs::write(
+        dir.path()
+            .join("runs")
+            .join(format!("{}.claim", run.id.as_str())),
+        "",
+    )
+    .unwrap();
+    q.rescue_dead_workers().unwrap();
+    assert!(
+        !q.store().claim(&run.id).unwrap(),
+        "a young empty claim is kept (the claimer is writing it)"
+    );
+    q.settings.stale_claim_seconds = 0;
+    std::thread::sleep(std::time::Duration::from_millis(1100));
+    q.rescue_dead_workers().unwrap();
+    assert!(q.store().claim(&run.id).unwrap());
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn a_claim_of_a_dead_process_is_given_back() {
+    let dir = tempfile::tempdir().unwrap();
+    let q = queue(dir.path());
+    let run = q
+        .ask(&repo(dir.path()), What::Check, vec![], "t", 5)
+        .unwrap();
+    std::fs::write(
+        dir.path()
+            .join("runs")
+            .join(format!("{}.claim", run.id.as_str())),
+        "4294967290",
+    )
+    .unwrap();
+    assert!(!q.store().claim(&run.id).unwrap());
+    q.rescue_dead_workers().unwrap();
+    assert!(
+        q.store().claim(&run.id).unwrap(),
+        "the run can be taken again"
+    );
+}
+
+#[test]
+fn a_repo_outside_the_root_is_stored_as_refused() {
+    let dir = tempfile::tempdir().unwrap();
+    let q = queue(dir.path());
+    let run = q
+        .ask(Path::new("/etc"), What::Check, vec![], "t", 5)
+        .unwrap();
+    assert_eq!(run.state, RunState::Refused);
+}
