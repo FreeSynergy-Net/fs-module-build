@@ -46,8 +46,16 @@ impl<'a> CargoRunner<'a> {
         let err_log = log.try_clone()?;
         run.log = Some(log_path);
 
-        let mut cmd = Command::new("cargo");
+        let mut cmd = match self.settings.wrapper.split_first() {
+            Some((first, rest)) => {
+                let mut c = Command::new(first);
+                c.args(rest).arg("cargo");
+                c
+            }
+            None => Command::new("cargo"),
+        };
         cmd.args(args).current_dir(&run.repo);
+        cmd.arg(format!("-j{}", self.settings.jobs));
         if run.packages.is_empty() {
             cmd.arg("--workspace");
         }

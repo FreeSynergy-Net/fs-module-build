@@ -2,7 +2,14 @@
 # the settings module once it declares it; until then this file (and an optional override file) is the source.
 
 # How many builds run at the same time. The machine guard may only LOWER this for a while, never raise it.
+# RULE: keep this at 2 or less until the machine guard of build-slot.sh (RAM floor, load ceiling, llama probe, disk steps)
+# is ported into this queue; with the guard, up to 4.
 pipes = 2
+# Cargo jobs per run (as build-slot.sh).
+jobs = 8
+# Every run starts through this wrapper: no core dump, a memory limit of its own, a time limit of 7200 seconds
+# (a hung build must not hold a pipe forever). The command and its arguments follow. Empty = cargo directly.
+wrapper = ["timeout", "7200", "sh", "-c", "ulimit -c 0; exec \"$0\" \"$@\"", "/srv/FreeSynergy/.scratch/limited.sh", "-m", "20G"]
 
 # Where the shared slot lock files `build.lock.1 .. build.lock.N` live (shared with build-slot.sh, one budget).
 slot_dir = "/srv/FreeSynergy/.scratch"

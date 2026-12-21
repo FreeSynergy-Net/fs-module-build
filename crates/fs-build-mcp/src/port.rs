@@ -79,7 +79,7 @@ impl BuildPort for QueuePort {
         let to_port = |e| port_error(e, &self.words);
         let id = RunId::parse(run).map_err(to_port)?;
         let limit = wait.min(Duration::from_secs(self.longest_wait));
-        let run = self.queue.wait_for(&id, Some(limit)).map_err(to_port)?;
+        let run = self.queue.wait_for(&id, limit).map_err(to_port)?;
         Ok(RunReport {
             summary: summary(&run),
             over: run.state.is_over(),

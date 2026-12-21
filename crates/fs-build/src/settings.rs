@@ -17,6 +17,10 @@ const DEFAULT: &str = include_str!("../data/default-settings.toml");
 pub struct Settings {
     /// Number of builds at the same time (`build.pipes`).
     pub pipes: usize,
+    /// Cargo jobs per run.
+    pub jobs: u32,
+    /// The wrapper every run starts through (no core dump, memory limit, time limit); empty = none.
+    pub wrapper: Vec<String>,
     /// Folder of the shared `build.lock.N` slot files.
     pub slot_dir: PathBuf,
     /// Folder of the run objects.

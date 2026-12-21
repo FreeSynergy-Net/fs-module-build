@@ -109,23 +109,35 @@ impl<S: RunStore> Queue<S> {
     /// # Errors
     /// When the run is unknown or the store fails.
     pub fn wait(&self, id: &RunId) -> Result<BuildRun> {
-        self.wait_for(id, None)
-    }
-
-    /// Like [`Queue::wait`], but gives up after `limit` and returns the run as it is then (not over).
-    ///
-    /// # Errors
-    /// When the run is unknown or the store fails.
-    pub fn wait_for(&self, id: &RunId, limit: Option<Duration>) -> Result<BuildRun> {
-        let deadline = limit.map(|l| Instant::now() + l);
         loop {
             let run = self.store.get(id)?;
-            if run.state.is_over() || deadline.is_some_and(|d| Instant::now() >= d) {
+            if run.state.is_over() {
                 return Ok(run);
             }
             if !self.pump()? {
                 std::thread::sleep(Duration::from_secs(self.settings.poll_seconds));
             }
+        }
+    }
+
+    /// Look at a run until it is over or `limit` has passed, and return it as it is then. It NEVER runs anything: the
+    /// runs belong to the waiting command lines and to `fs-build serve`, so a deadline always holds (an MCP call must
+    /// not carry someone else's whole build).
+    ///
+    /// # Errors
+    /// When the run is unknown or the store fails.
+    pub fn wait_for(&self, id: &RunId, limit: Duration) -> Result<BuildRun> {
+        let deadline = Instant::now() + limit;
+        loop {
+            let run = self.store.get(id)?;
+            if run.state.is_over() || Instant::now() >= deadline {
+                return Ok(run);
+            }
+            self.rescue_dead_workers()?;
+            std::thread::sleep(
+                Duration::from_secs(self.settings.poll_seconds)
+                    .min(deadline.saturating_duration_since(Instant::now())),
+            );
         }
     }
 
@@ -143,6 +155,21 @@ impl<S: RunStore> Queue<S> {
 
     /// A run whose worker process is gone is failed with that reason, so nothing waits for it forever.
     fn rescue_dead_workers(&self) -> Result<()> {
+        // A claim whose process is gone (it died between the claim and the start) is given back: the run is taken again.
+        for run in self
+            .store
+            .list()?
+            .into_iter()
+            .filter(|r| r.state == RunState::Waiting)
+        {
+            if self
+                .store
+                .claimer(&run.id)?
+                .is_some_and(|pid| !process_alive(pid))
+            {
+                self.store.release_claim(&run.id)?;
+            }
+        }
         for mut run in self
             .store
             .list()?
@@ -173,5 +200,75 @@ fn process_alive(_pid: u32) -> bool {
 impl From<Error> for std::io::Error {
     fn from(e: Error) -> Self {
         Self::other(e.to_string())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::DirRunStore;
+
+    fn queue(dir: &Path) -> Queue<DirRunStore> {
+        let mut s = Settings::builtin().unwrap();
+        s.runs_dir = dir.join("runs");
+        s.logs_dir = dir.join("logs");
+        s.slot_dir = dir.to_owned();
+        s.repo_root = dir.to_owned();
+        s.poll_seconds = 1;
+        let store = DirRunStore::open(&s.runs_dir).unwrap();
+        Queue::new(s, store)
+    }
+
+    fn repo(dir: &Path) -> std::path::PathBuf {
+        let r = dir.join("r");
+        std::fs::create_dir_all(&r).unwrap();
+        std::fs::write(r.join("Cargo.toml"), "").unwrap();
+        r
+    }
+
+    #[test]
+    fn a_wait_with_a_limit_returns_at_its_deadline_and_runs_nothing() {
+        let dir = tempfile::tempdir().unwrap();
+        let q = queue(dir.path());
+        let run = q
+            .ask(&repo(dir.path()), What::Check, vec![], "t", 5)
+            .unwrap();
+        let start = Instant::now();
+        let seen = q.wait_for(&run.id, Duration::from_millis(300)).unwrap();
+        assert_eq!(seen.state, RunState::Waiting, "the waiter did not run it");
+        assert!(start.elapsed() < Duration::from_secs(3));
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_claim_of_a_dead_process_is_given_back() {
+        let dir = tempfile::tempdir().unwrap();
+        let q = queue(dir.path());
+        let run = q
+            .ask(&repo(dir.path()), What::Check, vec![], "t", 5)
+            .unwrap();
+        std::fs::write(
+            dir.path()
+                .join("runs")
+                .join(format!("{}.claim", run.id.as_str())),
+            "4294967290",
+        )
+        .unwrap();
+        assert!(!q.store().claim(&run.id).unwrap());
+        q.rescue_dead_workers().unwrap();
+        assert!(
+            q.store().claim(&run.id).unwrap(),
+            "the run can be taken again"
+        );
+    }
+
+    #[test]
+    fn a_repo_outside_the_root_is_stored_as_refused() {
+        let dir = tempfile::tempdir().unwrap();
+        let q = queue(dir.path());
+        let run = q
+            .ask(Path::new("/etc"), What::Check, vec![], "t", 5)
+            .unwrap();
+        assert_eq!(run.state, RunState::Refused);
     }
 }

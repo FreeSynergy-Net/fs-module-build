@@ -388,7 +388,7 @@ dependencies = [
 [[package]]
 name = "fs-kernel-decision"
 version = "0.7.9"
-source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=8d9fa7aaecddec3b7ddb566b0a8541b6e9d996f9#8d9fa7aaecddec3b7ddb566b0a8541b6e9d996f9"
+source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=2f822a94e8175479dd711b34bfbab9ba933209e8#2f822a94e8175479dd711b34bfbab9ba933209e8"
 dependencies = [
  "fs-kernel-registry",
  "fs-types",
@@ -397,7 +397,7 @@ dependencies = [
 [[package]]
 name = "fs-kernel-formats"
 version = "0.7.9"
-source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=8d9fa7aaecddec3b7ddb566b0a8541b6e9d996f9#8d9fa7aaecddec3b7ddb566b0a8541b6e9d996f9"
+source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=2f822a94e8175479dd711b34bfbab9ba933209e8#2f822a94e8175479dd711b34bfbab9ba933209e8"
 dependencies = [
  "fs-kernel-registry",
  "fs-types",
@@ -406,7 +406,7 @@ dependencies = [
 [[package]]
 name = "fs-kernel-interfaces"
 version = "0.7.9"
-source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=8d9fa7aaecddec3b7ddb566b0a8541b6e9d996f9#8d9fa7aaecddec3b7ddb566b0a8541b6e9d996f9"
+source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=2f822a94e8175479dd711b34bfbab9ba933209e8#2f822a94e8175479dd711b34bfbab9ba933209e8"
 dependencies = [
  "async-trait",
  "capnp",
@@ -422,7 +422,7 @@ dependencies = [
 [[package]]
 name = "fs-kernel-mcp"
 version = "0.7.9"
-source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=8d9fa7aaecddec3b7ddb566b0a8541b6e9d996f9#8d9fa7aaecddec3b7ddb566b0a8541b6e9d996f9"
+source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=2f822a94e8175479dd711b34bfbab9ba933209e8#2f822a94e8175479dd711b34bfbab9ba933209e8"
 dependencies = [
  "capnp",
  "capnp-compiler",
@@ -439,12 +439,12 @@ dependencies = [
 [[package]]
 name = "fs-kernel-registry"
 version = "0.7.9"
-source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=8d9fa7aaecddec3b7ddb566b0a8541b6e9d996f9#8d9fa7aaecddec3b7ddb566b0a8541b6e9d996f9"
+source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=2f822a94e8175479dd711b34bfbab9ba933209e8#2f822a94e8175479dd711b34bfbab9ba933209e8"
 
 [[package]]
 name = "fs-kernel-risk"
 version = "0.7.9"
-source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=8d9fa7aaecddec3b7ddb566b0a8541b6e9d996f9#8d9fa7aaecddec3b7ddb566b0a8541b6e9d996f9"
+source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?rev=2f822a94e8175479dd711b34bfbab9ba933209e8#2f822a94e8175479dd711b34bfbab9ba933209e8"
 
 [[package]]
 name = "fs-kernel-types"

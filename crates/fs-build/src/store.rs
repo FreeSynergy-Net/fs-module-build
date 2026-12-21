@@ -30,6 +30,16 @@ pub trait RunStore: Send + Sync {
     /// # Errors
     /// When the store cannot be written.
     fn claim(&self, id: &RunId) -> Result<bool>;
+    /// The process that holds the claim of a run, when there is a claim with a readable process.
+    ///
+    /// # Errors
+    /// When the store cannot be read.
+    fn claimer(&self, id: &RunId) -> Result<Option<u32>>;
+    /// Give a claim back, so the run can be claimed again (its claimer is gone).
+    ///
+    /// # Errors
+    /// When the store cannot be written.
+    fn release_claim(&self, id: &RunId) -> Result<()>;
 }
 
 /// One JSON file per run in one folder.
@@ -96,6 +106,22 @@ impl RunStore for DirRunStore {
         {
             Ok(_) => Ok(true),
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => Ok(false),
+            Err(e) => Err(e.into()),
+        }
+    }
+
+    fn claimer(&self, id: &RunId) -> Result<Option<u32>> {
+        match fs::read_to_string(self.dir.join(format!("{}.claim", id.as_str()))) {
+            Ok(text) => Ok(text.trim().parse().ok()),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+            Err(e) => Err(e.into()),
+        }
+    }
+
+    fn release_claim(&self, id: &RunId) -> Result<()> {
+        match fs::remove_file(self.dir.join(format!("{}.claim", id.as_str()))) {
+            Ok(()) => Ok(()),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
             Err(e) => Err(e.into()),
         }
     }

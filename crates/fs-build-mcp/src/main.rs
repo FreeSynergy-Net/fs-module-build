@@ -50,6 +50,11 @@ fn run() -> Result<(), String> {
     )
     .map_err(|e| e.to_string())?;
     let store = DirRunStore::open(&settings.runs_dir).map_err(|e| e.to_string())?;
+    // The runs are driven on a thread of their own that no request ever joins: a request only looks at the run.
+    let driver = Queue::new(
+        settings.clone(),
+        DirRunStore::open(&settings.runs_dir).map_err(|e| e.to_string())?,
+    );
     let queue = Queue::new(settings, store);
 
     let caller = Caller::Connection {
@@ -74,6 +79,11 @@ fn run() -> Result<(), String> {
         name: "fs-build-mcp".into(),
         version: env!("CARGO_PKG_VERSION").into(),
     };
+    if on {
+        std::thread::spawn(move || {
+            let _ = driver.serve();
+        });
+    }
     let server = Server::new(calls, BUILD_TOOLS, &catalog(), &HumanSwitch(on), info)
         .map_err(|e| e.to_string())?;
     let connection = match key {

@@ -16,3 +16,8 @@ What is left to complete this repo. Design: the build-queue cut (`.scratch/ideas
 - [ ] Add the semver baseline job at the first tag
 - [ ] Platform objects: Linux, Windows, wasm32, wasip2, with an old-stock list that only shrinks
 - [ ] Full review before V1
+- [ ] Replace the dev-only git pin of fs-kernel-mcp by the released fs-kernel-interfaces version (after the tag that carries `serve::build`); CI green at exactly the head (review rows 21.12., K4 / K3)
+- [ ] Kit row: no connection key in any run object, log or answer
+- [ ] Dead-worker check also for Windows and macOS; store the worker's start time (PID reuse)
+- [ ] Answer `ping` and cancel while `build.result` waits (wait off the executor)
+- [ ] Port the machine guard of build-slot.sh (RAM floor, load ceiling, llama probe, disk steps); until then `pipes` stays at 2 or less
