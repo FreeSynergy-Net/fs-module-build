@@ -1,4 +1,6 @@
 //! Kit rows of the queue: deadline of a limited wait, stale claims, refused repos.
+//!
+//! Pattern: none (tests).
 
 use super::*;
 use crate::DirRunStore;
