@@ -5,10 +5,56 @@
 
 use std::fs::{self, OpenOptions};
 use std::io::{BufReader, Cursor, Write};
+use std::path::Path;
 use std::process::{Command, Stdio};
 
+use crate::junit::JunitResult;
 use crate::run::now;
-use crate::{BuildRun, Counts, Diagnostics, Level, Result, RunState, Settings};
+use crate::{BuildRun, Counts, Diagnostics, Level, Result, RunState, Settings, What};
+
+const NEXTEST_CONFIG: &str = include_str!("../data/nextest-junit.toml");
+
+/// The nextest config of one run: the template (data) with the `JUnit` path of this run, written by the TOML writer so
+/// that a backslash or a quote in the path is escaped right on every OS.
+fn nextest_config_for(junit: &Path) -> Result<String> {
+    let mut config: toml::Table = NEXTEST_CONFIG
+        .parse()
+        .map_err(|e| std::io::Error::other(format!("nextest template: {e}")))?;
+    let path = config
+        .get_mut("profile")
+        .and_then(|p| p.get_mut("default"))
+        .and_then(|p| p.get_mut("junit"))
+        .and_then(toml::Value::as_table_mut)
+        .ok_or_else(|| std::io::Error::other("nextest template has no junit table"))?;
+    path.insert(
+        "path".into(),
+        toml::Value::String(junit.to_string_lossy().into_owned()),
+    );
+    toml::to_string(&config).map_err(|e| std::io::Error::other(e.to_string()).into())
+}
+
+/// How a run ends: cargo's own exit, the errors it reported, and whether a test run left no readable report (a silent
+/// pass is never `Done`).
+fn settle(cargo_succeeded: bool, errors: usize, report_missing: bool) -> RunState {
+    if cargo_succeeded && errors == 0 && !report_missing {
+        RunState::Done
+    } else {
+        RunState::Failed
+    }
+}
+
+/// Why a run with no errors and no failed test still failed: no readable report (cargo itself succeeded), or the
+/// exit of cargo.
+fn reason_of(cargo_succeeded: bool, code: Option<i32>, report_missing: bool) -> String {
+    if cargo_succeeded && report_missing {
+        "no-test-report".to_owned()
+    } else {
+        format!(
+            "cargo exited with {}; see the full log",
+            code.map_or_else(|| "a signal".to_owned(), |c| c.to_string())
+        )
+    }
+}
 
 /// The executor.
 #[derive(Debug)]
@@ -46,6 +92,20 @@ impl<'a> CargoRunner<'a> {
         let err_log = log.try_clone()?;
         run.log = Some(log_path);
 
+        let target = self.settings.target_of(&run.repo);
+        // The report and its config sit beside the log of THIS run (an absolute path: nextest would otherwise write
+        // into a `target` folder of the repo).
+        let nextest_config = self
+            .settings
+            .logs_dir
+            .join(format!("{}.nextest.toml", run.id.as_str()));
+        let junit = self
+            .settings
+            .logs_dir
+            .join(format!("{}.junit.xml", run.id.as_str()));
+        if run.what == What::Test {
+            fs::write(&nextest_config, nextest_config_for(&junit)?)?;
+        }
         let mut cmd = match self.settings.wrapper.split_first() {
             Some((first, rest)) => {
                 let mut c = Command::new(first);
@@ -54,7 +114,11 @@ impl<'a> CargoRunner<'a> {
             }
             None => Command::new("cargo"),
         };
-        cmd.args(args).current_dir(&run.repo);
+        cmd.args(
+            args.iter()
+                .map(|a| a.replace("{nextest_config}", &nextest_config.to_string_lossy())),
+        )
+        .current_dir(&run.repo);
         cmd.arg(format!("-j{}", self.settings.jobs));
         if run.packages.is_empty() {
             cmd.arg("--workspace");
@@ -67,7 +131,8 @@ impl<'a> CargoRunner<'a> {
                 cmd.env(k, v);
             }
         }
-        cmd.env("CARGO_TARGET_DIR", self.settings.target_of(&run.repo));
+        cmd.env("CARGO_TARGET_DIR", &target)
+            .env("PATH", self.settings.path_with_extra());
         cmd.stdout(Stdio::piped()).stderr(Stdio::from(err_log));
 
         let output = match cmd.output() {
@@ -86,21 +151,56 @@ impl<'a> CargoRunner<'a> {
             warnings: diagnostics.count(Level::Warning),
         };
         run.diagnostics = diagnostics.0;
-        run.state = if output.status.success() && run.counts.errors == 0 {
-            RunState::Done
-        } else {
-            RunState::Failed
-        };
-        if run.state == RunState::Failed && run.counts.errors == 0 {
-            run.reason = Some(format!(
-                "cargo exited with {}; see the full log",
-                output
-                    .status
-                    .code()
-                    .map_or_else(|| "a signal".to_owned(), |c| c.to_string())
+        let mut report_missing = false;
+        if run.what == What::Test {
+            if let Some(result) = fs::read_to_string(&junit)
+                .ok()
+                .and_then(|xml| JunitResult::read(&xml))
+            {
+                run.tests = result.counts;
+                run.failed_tests = result.failures;
+            } else {
+                report_missing = true;
+            }
+        }
+        run.state = settle(output.status.success(), run.counts.errors, report_missing);
+        if run.state == RunState::Failed && run.counts.errors == 0 && run.tests.failed == 0 {
+            run.reason = Some(reason_of(
+                output.status.success(),
+                output.status.code(),
+                report_missing,
             ));
         }
         run.ended_at = Some(now());
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn exit_zero_without_a_readable_test_report_is_failed_not_done() {
+        assert_eq!(settle(true, 0, true), RunState::Failed);
+        assert_eq!(settle(true, 0, false), RunState::Done);
+        assert_eq!(settle(false, 0, false), RunState::Failed);
+    }
+
+    #[test]
+    fn a_missing_report_gives_its_own_reason_not_the_exit_text() {
+        assert_eq!(reason_of(true, Some(0), true), "no-test-report");
+        assert!(reason_of(false, Some(101), true).starts_with("cargo exited with 101"));
+    }
+
+    #[test]
+    fn a_path_with_backslashes_and_a_quote_survives_the_config() {
+        let path = Path::new(r#"C:\work\a "b"\x.junit.xml"#);
+        let text = nextest_config_for(path).unwrap();
+        let back: toml::Table = text.parse().unwrap();
+        let got = back["profile"]["default"]["junit"]["path"]
+            .as_str()
+            .unwrap();
+        assert_eq!(got, path.to_string_lossy());
     }
 }

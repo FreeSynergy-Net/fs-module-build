@@ -89,6 +89,28 @@ pub struct Counts {
     pub warnings: usize,
 }
 
+/// The counts of a test run.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TestCounts {
+    /// Tests that passed.
+    pub passed: usize,
+    /// Tests that failed.
+    pub failed: usize,
+    /// Tests that were skipped or ignored.
+    pub skipped: usize,
+}
+
+/// One failed test with what it said.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TestFailure {
+    /// The test (`binary::path`).
+    pub name: String,
+    /// The first line of the failure.
+    pub message: String,
+    /// The output of the test, as nextest reported it.
+    pub output: String,
+}
+
 /// One build or check as an object.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct BuildRun {
@@ -116,6 +138,12 @@ pub struct BuildRun {
     pub diagnostics: Vec<Diagnostic>,
     /// Counts of the result.
     pub counts: Counts,
+    /// Counts of a test run (zero for the other kinds).
+    #[serde(default)]
+    pub tests: TestCounts,
+    /// The failed tests of a test run.
+    #[serde(default)]
+    pub failed_tests: Vec<TestFailure>,
     /// The process that holds the run while it is running (to notice a dead worker).
     pub worker: Option<u32>,
     /// The full raw log (a file, never /tmp).
@@ -147,6 +175,8 @@ impl BuildRun {
             ended_at: None,
             diagnostics: Vec::new(),
             counts: Counts::default(),
+            tests: TestCounts::default(),
+            failed_tests: Vec::new(),
             worker: None,
             log: None,
             reason: None,

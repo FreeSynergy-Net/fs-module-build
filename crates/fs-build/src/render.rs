@@ -75,6 +75,28 @@ impl<'a> Rendering<'a> {
                 out.push('\n');
             }
         }
+        if run.what == crate::What::Test {
+            let t = run.tests;
+            let _ = writeln!(
+                out,
+                "\n{}={} {}={} {}={}",
+                self.words.say("tests-passed"),
+                t.passed,
+                self.words.say("tests-failed"),
+                t.failed,
+                self.words.say("tests-skipped"),
+                t.skipped
+            );
+            for f in &run.failed_tests {
+                let _ = writeln!(
+                    out,
+                    "\n{} {}\n{}",
+                    self.words.say("test-failed"),
+                    f.name,
+                    f.output.trim_end()
+                );
+            }
+        }
         if let Some(log) = &run.log {
             let _ = writeln!(out, "\n{}: {}", self.words.say("log"), log.display());
         }

@@ -22,6 +22,8 @@ logs_dir = "/srv/FreeSynergy/.scratch/build-logs"
 target_root = "/srv/FreeSynergy/.scratch/target"
 # Only repos below this folder may be built.
 repo_root = "/srv/FreeSynergy"
+# Extra folders in front of PATH ($HOME is replaced), where cargo-nextest lives.
+path_extra = ["$HOME/.cargo/bin"]
 # Seconds between two looks at the queue while waiting.
 poll_seconds = 1
 
@@ -37,8 +39,9 @@ SCCACHE_CONF = "/dev/null"
 # Linux with ld.lld installed (as build-slot.sh); a machine without it overrides this in its settings file.
 RUSTFLAGS = "-C link-arg=-fuse-ld=lld"
 
-# What each kind of run calls (never a user-given command line). `test` (nextest + JUnit) follows with B2.
+# What each kind of run calls (never a user-given command line). `{nextest_config}` is replaced by the config file the queue writes.
 [commands]
 check = ["check", "--keep-going", "--message-format=json"]
 clippy = ["clippy", "--keep-going", "--message-format=json"]
 build = ["build", "--keep-going", "--message-format=json"]
+test = ["nextest", "run", "--no-fail-fast", "--cargo-message-format", "json", "--config-file", "{nextest_config}"]

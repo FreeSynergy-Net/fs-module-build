@@ -21,6 +21,8 @@ en = "no diagnostics"
 en = "no runs yet"
 [unknown-run]
 en = "no such run"
+[no-test-report]
+en = "the test run ended without a readable test report"
 [refused-what]
 en = "this kind of run is not supported yet"
 [refused-repo]
@@ -35,3 +37,11 @@ en = "still running, ask again"
 en = "full log"
 [file-system]
 en = "file system"
+[tests-passed]
+en = "tests passed"
+[tests-failed]
+en = "tests failed"
+[tests-skipped]
+en = "tests skipped"
+[test-failed]
+en = "FAILED"

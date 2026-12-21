@@ -1,0 +1,5 @@
+# Config file the queue gives to cargo-nextest for a test run: the JUnit report is written to
+# the absolute path the queue names (beside the log of the run), where the queue reads it (crate quick-junit). Nothing else is set:
+# the profiles of the repo are not used (fail-fast is off by the command line).
+[profile.default.junit]
+path = ""

@@ -33,6 +33,8 @@ pub struct Settings {
     pub target_root: PathBuf,
     /// Only repos below this folder may be built.
     pub repo_root: PathBuf,
+    /// Extra folders in front of PATH (`$HOME` is replaced).
+    pub path_extra: Vec<String>,
     /// Seconds between two looks at the queue.
     pub poll_seconds: u64,
     /// Environment given to cargo.
@@ -77,6 +79,21 @@ impl Settings {
         Ok(self)
     }
 
+    /// PATH with the extra folders in front.
+    #[must_use]
+    pub fn path_with_extra(&self) -> std::ffi::OsString {
+        let home = std::env::var("HOME").unwrap_or_default();
+        let mut parts: Vec<PathBuf> = self
+            .path_extra
+            .iter()
+            .map(|p| PathBuf::from(p.replace("$HOME", &home)))
+            .collect();
+        parts.extend(std::env::split_paths(
+            &std::env::var_os("PATH").unwrap_or_default(),
+        ));
+        std::env::join_paths(parts).unwrap_or_default()
+    }
+
     /// The target folder of a checkout: `<target_root>/<name>/<name>`, the shape build-slot.sh uses for a main checkout.
     #[must_use]
     pub fn target_of(&self, repo: &Path) -> PathBuf {
@@ -96,7 +113,7 @@ mod tests {
     fn the_shipped_defaults_load_and_name_four_calls() {
         let s = Settings::builtin().unwrap();
         assert!(s.pipes >= 1);
-        for k in ["check", "clippy", "build"] {
+        for k in ["check", "clippy", "build", "test"] {
             assert!(s.commands.contains_key(k), "{k}");
         }
     }

@@ -10,6 +10,7 @@
 mod diagnostic;
 mod error;
 mod ids;
+mod junit;
 mod pipes;
 mod queue;
 mod render;
@@ -25,7 +26,7 @@ pub use ids::{PackageName, RunId};
 pub use pipes::{Pipe, Pipes};
 pub use queue::Queue;
 pub use render::Rendering;
-pub use run::{BuildRun, Counts, RunState, What};
+pub use run::{BuildRun, Counts, RunState, TestCounts, TestFailure, What};
 pub use runner::CargoRunner;
 pub use settings::Settings;
 pub use store::{Claimer, DirRunStore, RunStore};

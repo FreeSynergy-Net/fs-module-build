@@ -9,7 +9,8 @@ What is left to complete this repo. Design: the build-queue cut (`.scratch/ideas
 - [ ] Settings `fs.mcp.enabled` and the key of the connection from the settings module / key store (today environment variables)
 - [ ] Store the runs as objects through `ObjectRepository` (kind `BuildRun`, index field `state`) instead of the folder store, once the object host serves the kind (object-layer step 1)
 - [ ] Serve the setting `build.pipes` through the settings module (today: shipped defaults + override file)
-- [ ] Run kind `test` (nextest with JUnit output, read with `quick-junit`) and the library crate / service split of a module (service, commands catalog, kit rows)
+- [x] Run kind `test` (nextest, JUnit report read with `quick-junit`, failed tests with their output in the answer) (21.12.2026, B2a)
+- [ ] The library crate / service split of a module (service, commands catalog, kit rows)
 - [ ] Stream the log while cargo runs (today the log is written when cargo ends)
 - [ ] Put a memory limit around cargo as `limited.sh` does (profile value, B2)
 - [ ] Windows: first CI run of the `windows` job (the crate builds on Windows by design, the pipes use `fs4`)
@@ -22,3 +23,5 @@ What is left to complete this repo. Design: the build-queue cut (`.scratch/ideas
 - [ ] Answer `ping` and cancel while `build.result` waits (wait off the executor)
 - [ ] Port the machine guard of build-slot.sh (RAM floor, load ceiling, llama probe, disk steps); until then `pipes` stays at 2 or less
 - [ ] The wrapper is Linux data (timeout, sh, limited.sh): take it from the OS family object so Windows runs have limits too; check that rustc children die with the timeout (stop the systemd scope as a whole)
+- [ ] 21.12. Make the run kind an object (command, after-run reader, rendering) behind one trait · `What::Test` is now decided in three places; before more kinds come, one object per kind (design rule: objects instead of growing `match` chains)
+- [ ] 21.12. `TestFailure` fields are bare strings in a public type · give them meaningful objects (for example a `TestName`) instead of `String`

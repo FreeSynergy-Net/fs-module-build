@@ -24,6 +24,8 @@ toml = "0.9"
 cargo_metadata = "0.23"
 # The slot lock files build.lock.N shared with build-slot.sh (same flock), also on Windows.
 fs4 = "0.13"
+# nextest's own JUnit reader: we write no parser of our own.
+quick-junit = "0.8"
 thiserror = "2"
 clap = { version = "4.6", features = ["derive", "env"] }
 
