@@ -5,6 +5,8 @@
 # RULE: keep this at 2 or less until the machine guard of build-slot.sh (RAM floor, load ceiling, llama probe, disk steps)
 # is ported into this queue; with the guard, up to 4.
 pipes = 2
+# An empty claim file older than this many seconds is stale (its claimer died before it wrote its process id).
+stale_claim_seconds = 30
 # Cargo jobs per run (as build-slot.sh).
 jobs = 8
 # Every run starts through this wrapper: no core dump, a memory limit of its own, a time limit of 7200 seconds

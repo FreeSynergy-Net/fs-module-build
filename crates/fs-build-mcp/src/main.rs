@@ -81,7 +81,13 @@ fn run() -> Result<(), String> {
     };
     if on {
         std::thread::spawn(move || {
-            let _ = driver.serve();
+            // The driver must never die quietly: without it no run of the tools is driven again, so the server stops.
+            let why = driver
+                .serve()
+                .err()
+                .map_or_else(|| "the driver ended".to_owned(), |e| e.to_string());
+            eprintln!("fs-build-mcp: the queue driver stopped: {why}");
+            std::process::exit(2);
         });
     }
     let server = Server::new(calls, BUILD_TOOLS, &catalog(), &HumanSwitch(on), info)

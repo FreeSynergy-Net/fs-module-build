@@ -28,5 +28,5 @@ pub use render::Rendering;
 pub use run::{BuildRun, Counts, RunState, What};
 pub use runner::CargoRunner;
 pub use settings::Settings;
-pub use store::{DirRunStore, RunStore};
+pub use store::{Claimer, DirRunStore, RunStore};
 pub use words::Words;

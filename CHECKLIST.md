@@ -21,3 +21,4 @@ What is left to complete this repo. Design: the build-queue cut (`.scratch/ideas
 - [ ] Dead-worker check also for Windows and macOS; store the worker's start time (PID reuse)
 - [ ] Answer `ping` and cancel while `build.result` waits (wait off the executor)
 - [ ] Port the machine guard of build-slot.sh (RAM floor, load ceiling, llama probe, disk steps); until then `pipes` stays at 2 or less
+- [ ] The wrapper is Linux data (timeout, sh, limited.sh): take it from the OS family object so Windows runs have limits too; check that rustc children die with the timeout (stop the systemd scope as a whole)

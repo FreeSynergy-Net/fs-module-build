@@ -25,6 +25,8 @@ en = "no such run"
 en = "this kind of run is not supported yet"
 [refused-repo]
 en = "the repo is outside the allowed folder"
+[refused-wrapper]
+en = "the settings must keep the wrapper with the memory limit and no core dump"
 [refused-package]
 en = "a package name may only hold letters, digits, dash and underscore"
 [still-running]

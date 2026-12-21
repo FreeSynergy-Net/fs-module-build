@@ -8,6 +8,15 @@ use std::path::{Path, PathBuf};
 
 use crate::{BuildRun, Error, Result, RunId};
 
+/// A claim as found: the process that wrote it (none while the file is still empty) and its age.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Claimer {
+    /// The process that made the claim, when the file names one.
+    pub pid: Option<u32>,
+    /// Seconds since the claim file was made.
+    pub age_seconds: u64,
+}
+
 /// The contract of the run store.
 pub trait RunStore: Send + Sync {
     /// Write a run (create or replace), whole and atomically.
@@ -30,11 +39,11 @@ pub trait RunStore: Send + Sync {
     /// # Errors
     /// When the store cannot be written.
     fn claim(&self, id: &RunId) -> Result<bool>;
-    /// The process that holds the claim of a run, when there is a claim with a readable process.
+    /// Who holds the claim of a run, and for how long; none when there is no claim.
     ///
     /// # Errors
     /// When the store cannot be read.
-    fn claimer(&self, id: &RunId) -> Result<Option<u32>>;
+    fn claimer(&self, id: &RunId) -> Result<Option<Claimer>>;
     /// Give a claim back, so the run can be claimed again (its claimer is gone).
     ///
     /// # Errors
@@ -104,15 +113,30 @@ impl RunStore for DirRunStore {
             .create_new(true)
             .open(claim)
         {
-            Ok(_) => Ok(true),
+            Ok(mut file) => {
+                // The claim names its process, so a claim whose process is gone can be given back.
+                std::io::Write::write_all(&mut file, std::process::id().to_string().as_bytes())?;
+                Ok(true)
+            }
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => Ok(false),
             Err(e) => Err(e.into()),
         }
     }
 
-    fn claimer(&self, id: &RunId) -> Result<Option<u32>> {
-        match fs::read_to_string(self.dir.join(format!("{}.claim", id.as_str()))) {
-            Ok(text) => Ok(text.trim().parse().ok()),
+    fn claimer(&self, id: &RunId) -> Result<Option<Claimer>> {
+        let path = self.dir.join(format!("{}.claim", id.as_str()));
+        match fs::read_to_string(&path) {
+            Ok(text) => {
+                let age_seconds = fs::metadata(&path)
+                    .and_then(|m| m.modified())
+                    .ok()
+                    .and_then(|t| t.elapsed().ok())
+                    .map_or(0, |d| d.as_secs());
+                Ok(Some(Claimer {
+                    pid: text.trim().parse().ok(),
+                    age_seconds,
+                }))
+            }
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
             Err(e) => Err(e.into()),
         }
@@ -148,6 +172,24 @@ mod tests {
             s.get(&RunId::parse("nope").unwrap()),
             Err(Error::UnknownRun)
         ));
+    }
+
+    #[test]
+    fn a_claim_names_the_process_that_made_it() {
+        let dir = tempfile::tempdir().unwrap();
+        let s = DirRunStore::open(dir.path()).unwrap();
+        let r = run();
+        s.put(&r).unwrap();
+        assert!(s.claim(&r.id).unwrap());
+        assert_eq!(
+            s.claimer(&r.id).unwrap().unwrap().pid,
+            Some(std::process::id())
+        );
+        s.release_claim(&r.id).unwrap();
+        assert!(
+            s.claim(&r.id).unwrap(),
+            "a released claim can be made again"
+        );
     }
 
     #[test]

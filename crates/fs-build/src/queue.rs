@@ -155,18 +155,19 @@ impl<S: RunStore> Queue<S> {
 
     /// A run whose worker process is gone is failed with that reason, so nothing waits for it forever.
     fn rescue_dead_workers(&self) -> Result<()> {
-        // A claim whose process is gone (it died between the claim and the start) is given back: the run is taken again.
+        // A claim whose process is gone (it died between the claim and the start), or an empty claim older than the
+        // time of the settings, is given back: the run is taken again.
         for run in self
             .store
             .list()?
             .into_iter()
             .filter(|r| r.state == RunState::Waiting)
         {
-            if self
-                .store
-                .claimer(&run.id)?
-                .is_some_and(|pid| !process_alive(pid))
-            {
+            let stale = self.store.claimer(&run.id)?.is_some_and(|c| match c.pid {
+                Some(pid) => !process_alive(pid),
+                None => c.age_seconds > self.settings.stale_claim_seconds,
+            });
+            if stale {
                 self.store.release_claim(&run.id)?;
             }
         }
@@ -237,6 +238,55 @@ mod tests {
         let seen = q.wait_for(&run.id, Duration::from_millis(300)).unwrap();
         assert_eq!(seen.state, RunState::Waiting, "the waiter did not run it");
         assert!(start.elapsed() < Duration::from_secs(3));
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_claim_whose_process_really_ended_is_given_back() {
+        let dir = tempfile::tempdir().unwrap();
+        let q = queue(dir.path());
+        let run = q
+            .ask(&repo(dir.path()), What::Check, vec![], "t", 5)
+            .unwrap();
+        assert!(q.store().claim(&run.id).unwrap());
+        // the claimer ends: a child that ran and was waited for names a process id that is gone
+        let mut child = std::process::Command::new("true").spawn().unwrap();
+        let gone = child.id();
+        child.wait().unwrap();
+        std::fs::write(
+            dir.path()
+                .join("runs")
+                .join(format!("{}.claim", run.id.as_str())),
+            gone.to_string(),
+        )
+        .unwrap();
+        q.rescue_dead_workers().unwrap();
+        assert!(q.store().claim(&run.id).unwrap(), "the run is taken again");
+    }
+
+    #[test]
+    fn an_empty_claim_older_than_the_setting_is_stale_a_young_one_is_not() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut q = queue(dir.path());
+        let run = q
+            .ask(&repo(dir.path()), What::Check, vec![], "t", 5)
+            .unwrap();
+        std::fs::write(
+            dir.path()
+                .join("runs")
+                .join(format!("{}.claim", run.id.as_str())),
+            "",
+        )
+        .unwrap();
+        q.rescue_dead_workers().unwrap();
+        assert!(
+            !q.store().claim(&run.id).unwrap(),
+            "a young empty claim is kept (the claimer is writing it)"
+        );
+        q.settings.stale_claim_seconds = 0;
+        std::thread::sleep(std::time::Duration::from_millis(1100));
+        q.rescue_dead_workers().unwrap();
+        assert!(q.store().claim(&run.id).unwrap());
     }
 
     #[cfg(target_os = "linux")]

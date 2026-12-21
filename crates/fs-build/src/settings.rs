@@ -17,6 +17,8 @@ const DEFAULT: &str = include_str!("../data/default-settings.toml");
 pub struct Settings {
     /// Number of builds at the same time (`build.pipes`).
     pub pipes: usize,
+    /// Seconds after which an EMPTY claim file counts as stale (the claimer died before it wrote its process).
+    pub stale_claim_seconds: u64,
     /// Cargo jobs per run.
     pub jobs: u32,
     /// The wrapper every run starts through (no core dump, memory limit, time limit); empty = none.
@@ -60,7 +62,19 @@ impl Settings {
                 base.insert(k, v);
             }
         }
-        Ok(base.try_into()?)
+        let settings: Self = base.try_into()?;
+        settings.floor()
+    }
+
+    /// The floor no override may drop (CLAUDE.md 7a.10: stricter yes, weaker never): every run goes through a wrapper
+    /// that sets no core dump and a memory limit.
+    fn floor(self) -> Result<Self> {
+        let text = self.wrapper.join(" ");
+        if self.wrapper.is_empty() || !text.contains("ulimit -c 0") || !text.contains("limited.sh")
+        {
+            return Err(crate::Error::Refused("refused-wrapper"));
+        }
+        Ok(self)
     }
 
     /// The target folder of a checkout: `<target_root>/<name>/<name>`, the shape build-slot.sh uses for a main checkout.
@@ -85,6 +99,14 @@ mod tests {
         for k in ["check", "clippy", "build"] {
             assert!(s.commands.contains_key(k), "{k}");
         }
+    }
+
+    #[test]
+    fn an_override_cannot_remove_the_limits() {
+        let dir = tempfile::tempdir().unwrap();
+        let f = dir.path().join("s.toml");
+        std::fs::write(&f, "wrapper = []\n").unwrap();
+        assert!(Settings::load(Some(&f)).is_err());
     }
 
     #[test]

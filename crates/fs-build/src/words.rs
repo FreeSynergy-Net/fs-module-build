@@ -64,6 +64,7 @@ mod tests {
             "refused-what",
             "refused-repo",
             "refused-package",
+            "refused-wrapper",
             "still-running",
             "log",
             "file-system",
