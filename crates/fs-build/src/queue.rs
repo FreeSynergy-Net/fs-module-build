@@ -53,8 +53,13 @@ impl<S: RunStore> Queue<S> {
             asked_by.to_owned(),
             priority.min(9),
         );
-        let allowed =
-            resolved.starts_with(&self.settings.repo_root) && resolved.join("Cargo.toml").is_file();
+        // Both sides canonical, so a folder reached through a link or a Windows verbatim path is compared as what it is.
+        let root = self
+            .settings
+            .repo_root
+            .canonicalize()
+            .unwrap_or_else(|_| self.settings.repo_root.clone());
+        let allowed = resolved.starts_with(&root) && resolved.join("Cargo.toml").is_file();
         if !allowed {
             run.state = RunState::Refused;
             run.reason = Some("refused-repo".into());
