@@ -16,7 +16,7 @@ What is left to complete this repo. Design: the build-queue cut (`.scratch/ideas
 - [ ] Add the semver baseline job at the first tag
 - [ ] Platform objects: Linux, Windows, wasm32, wasip2, with an old-stock list that only shrinks
 - [ ] Full review before V1
-- [ ] Replace the dev-only git pin of fs-kernel-mcp by the released fs-kernel-interfaces version (after the tag that carries `serve::build`); CI green at exactly the head (review rows 21.12., K4 / K3)
+- [x] The dev-only git rev of fs-kernel-mcp is replaced by the tag v0.7.11 of fs-kernel-interfaces (21.12.2026); the registry version follows when fs-kernel-mcp is published (`publish = false` today)
 - [ ] Kit row: no connection key in any run object, log or answer
 - [ ] Dead-worker check also for Windows and macOS; store the worker's start time (PID reuse)
 - [ ] Answer `ping` and cancel while `build.result` waits (wait off the executor)

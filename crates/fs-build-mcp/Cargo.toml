@@ -15,10 +15,10 @@ path = "src/main.rs"
 
 [dependencies]
 fs-build = { path = "../fs-build", version = "0.0.1", registry = "freesynergy" }
-# DEV-ONLY (CLAUDE.md 4b): serve::build is on the branch unreviewed/b1b-build-calls of fs-kernel-interfaces, not tagged yet.
-# Replace by the registry versions at the tag of the interfaces line that carries it.
-fs-kernel-mcp = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "2f822a94e8175479dd711b34bfbab9ba933209e8" }
-fs-kernel-interfaces = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", rev = "2f822a94e8175479dd711b34bfbab9ba933209e8" }
+# `fs-kernel-mcp` is not published to the registry (`publish = false`), so it comes from the TAG of its repo (v0.7.11 carries
+# `serve::build`); `version` keeps the dependency check honest. Replace by the registry version when fs-kernel-mcp is published.
+fs-kernel-mcp = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", tag = "v0.7.11", version = "0.7.11" }
+fs-kernel-interfaces = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", tag = "v0.7.11", version = "0.7.11" }
 capnp-compiler = { version = "0.2.3", default-features = false }
 fs-types = { version = "0.1.11", registry = "freesynergy" }
 futures = "0.3"
