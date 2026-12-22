@@ -25,3 +25,4 @@ What is left to complete this repo. Design: the build-queue cut (`.scratch/ideas
 - [ ] The wrapper is Linux data (timeout, sh, limited.sh): take it from the OS family object so Windows runs have limits too; check that rustc children die with the timeout (stop the systemd scope as a whole)
 - [ ] 21.12. Make the run kind an object (command, after-run reader, rendering) behind one trait · `What::Test` is now decided in three places; before more kinds come, one object per kind (design rule: objects instead of growing `match` chains)
 - [ ] 21.12. `TestFailure` fields are bare strings in a public type · give them meaningful objects (for example a `TestName`) instead of `String`
+- [ ] 23.12. Move 6 waits for A4: fs-kernel-mcp (the lister) is git-only and obsolete once the generated tools replace it (PLAN-actions-cli-mcp A4); this repo drops the dependency then, and its move-6 pin commit is deferred until A4 (Strategy decision 23.12.; not published, no exception).
