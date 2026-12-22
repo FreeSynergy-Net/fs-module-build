@@ -215,6 +215,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "caseless"
+version = "0.2.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8b6fd507454086c8edfd769ca6ada439193cdb209c7681712ef6275cccbfe5d8"
+dependencies = [
+ "unicode-normalization",
+]
+
+[[package]]
 name = "cfg-if"
 version = "1.0.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -382,14 +391,14 @@ dependencies = [
  "fs-build",
  "fs-kernel-interfaces",
  "fs-kernel-mcp",
- "fs-types",
+ "fs-kernel-types",
  "futures",
 ]
 
 [[package]]
 name = "fs-kernel-decision"
-version = "0.7.11"
-source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?tag=v0.7.11#8140a9c1215bef2b11fae12a8c7cdc22e9b80cbb"
+version = "0.8.6"
+source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?tag=v0.8.6#f07a9cdc2bd21dfdde4618d8fb3bcfa24ff32cc4"
 dependencies = [
  "fs-kernel-registry",
  "fs-types",
@@ -397,8 +406,8 @@ dependencies = [
 
 [[package]]
 name = "fs-kernel-formats"
-version = "0.7.11"
-source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?tag=v0.7.11#8140a9c1215bef2b11fae12a8c7cdc22e9b80cbb"
+version = "0.8.6"
+source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?tag=v0.8.6#f07a9cdc2bd21dfdde4618d8fb3bcfa24ff32cc4"
 dependencies = [
  "fs-kernel-registry",
  "fs-types",
@@ -406,14 +415,15 @@ dependencies = [
 
 [[package]]
 name = "fs-kernel-interfaces"
-version = "0.7.11"
-source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?tag=v0.7.11#8140a9c1215bef2b11fae12a8c7cdc22e9b80cbb"
+version = "0.8.6"
+source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?tag=v0.8.6#f07a9cdc2bd21dfdde4618d8fb3bcfa24ff32cc4"
 dependencies = [
  "async-trait",
  "capnp",
  "fs-kernel-decision",
  "fs-kernel-formats",
  "fs-kernel-registry",
+ "fs-kernel-storage",
  "fs-types",
  "semver",
  "serde_json",
@@ -422,8 +432,8 @@ dependencies = [
 
 [[package]]
 name = "fs-kernel-mcp"
-version = "0.7.11"
-source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?tag=v0.7.11#8140a9c1215bef2b11fae12a8c7cdc22e9b80cbb"
+version = "0.8.6"
+source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?tag=v0.8.6#f07a9cdc2bd21dfdde4618d8fb3bcfa24ff32cc4"
 dependencies = [
  "capnp",
  "capnp-compiler",
@@ -439,21 +449,31 @@ dependencies = [
 
 [[package]]
 name = "fs-kernel-registry"
-version = "0.7.11"
-source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?tag=v0.7.11#8140a9c1215bef2b11fae12a8c7cdc22e9b80cbb"
+version = "0.8.6"
+source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?tag=v0.8.6#f07a9cdc2bd21dfdde4618d8fb3bcfa24ff32cc4"
 
 [[package]]
 name = "fs-kernel-risk"
-version = "0.7.11"
-source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?tag=v0.7.11#8140a9c1215bef2b11fae12a8c7cdc22e9b80cbb"
+version = "0.8.6"
+source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?tag=v0.8.6#f07a9cdc2bd21dfdde4618d8fb3bcfa24ff32cc4"
+
+[[package]]
+name = "fs-kernel-storage"
+version = "0.8.6"
+source = "git+https://github.com/FreeSynergy-Net/fs-kernel-interfaces?tag=v0.8.6#f07a9cdc2bd21dfdde4618d8fb3bcfa24ff32cc4"
+dependencies = [
+ "async-trait",
+ "fs-types",
+]
 
 [[package]]
 name = "fs-kernel-types"
-version = "0.1.17"
+version = "0.2.5"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "0b2fb70b07e33e096db2277962fe176e41e9062a6c65532e0ff29171085aff9a"
+checksum = "b3858462e6bcb3a9356b712b492847b314022dc10754a71ee6d4710eff0d1719"
 dependencies = [
  "capnp",
+ "caseless",
  "chrono",
  "geo-uri",
  "gtin-validate",
@@ -479,9 +499,9 @@ dependencies = [
 
 [[package]]
 name = "fs-types"
-version = "0.1.17"
+version = "0.2.5"
 source = "registry+https://github.com/FreeSynergy-Net/fs-crates"
-checksum = "5d266b023f266d766b9a9b98386b5fab40d718c809e80729743a7816ef794595"
+checksum = "e86f56e5dbb3405e4d840d39194bee32908b2c96ed7c20f5274a3f1c4de319ef"
 dependencies = [
  "fs-kernel-types",
 ]
@@ -1226,15 +1246,15 @@ dependencies = [
 
 [[package]]
 name = "rustix"
-version = "1.1.6"
+version = "1.1.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e5e76742e5294153d4dde1207dbec5bdd81eef6fabdc0d2118babadabfd858aa"
+checksum = "78fc28619c8989d5a51b5e9d2aa50debdfbb0ede0659b117f31a1bf800072f51"
 dependencies = [
  "bitflags",
  "errno",
  "libc",
  "linux-raw-sys",
- "windows-sys 0.61.2",
+ "windows-sys 0.101.0",
 ]
 
 [[package]]

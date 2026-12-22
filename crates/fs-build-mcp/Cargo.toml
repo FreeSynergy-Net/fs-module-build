@@ -15,12 +15,12 @@ path = "src/main.rs"
 
 [dependencies]
 fs-build = { path = "../fs-build", version = "0.0.1", registry = "freesynergy" }
-# `fs-kernel-mcp` is not published to the registry (`publish = false`), so it comes from the TAG of its repo (v0.7.11 carries
+# `fs-kernel-mcp` is not published to the registry (`publish = false`), so it comes from the TAG of its repo (v0.8.6 carries
 # `serve::build`); `version` keeps the dependency check honest. Replace by the registry version when fs-kernel-mcp is published.
-fs-kernel-mcp = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", tag = "v0.7.11", version = "0.7.11" }
-fs-kernel-interfaces = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", tag = "v0.7.11", version = "0.7.11" }
+fs-kernel-mcp = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", tag = "v0.8.6", version = "0.8.6" }
+fs-kernel-interfaces = { git = "https://github.com/FreeSynergy-Net/fs-kernel-interfaces", tag = "v0.8.6", version = "0.8.6" }
 capnp-compiler = { version = "0.2.3", default-features = false }
-fs-types = { version = "0.1.11", registry = "freesynergy" }
+fs-kernel-types = { version = "0.2.5", registry = "freesynergy" }
 futures = "0.3"
 
 [lints.clippy]

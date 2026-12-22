@@ -15,7 +15,7 @@ use fs_build::{DirRunStore, Queue, Settings};
 use fs_kernel_interfaces::module::{Actor, Caller, Context};
 use fs_kernel_mcp::serve::build::{BUILD_TOOLS, BuildCalls, Permit, catalog};
 use fs_kernel_mcp::serve::{BotSeat, Connection, ConnectionKey, DenyAll, Server, ServerInfo};
-use fs_types::BasicValue as _;
+use fs_kernel_types::BasicValue as _;
 use futures::executor::LocalPool;
 use port::QueuePort;
 
@@ -61,10 +61,10 @@ fn run() -> Result<(), String> {
         system_id: "build-seat".into(),
         system_name: None,
     };
-    let person = fs_types::PersonRef {
-        id: fs_types::Reference::parse("https://freesynergy.net/seats/builder")
+    let person = fs_kernel_types::PersonRef {
+        id: fs_kernel_types::Reference::parse("https://freesynergy.net/seats/builder")
             .map_err(|e| format!("{e:?}"))?,
-        art: fs_types::PersonArt::Person,
+        art: fs_kernel_types::PersonArt::Person,
         abzug: None,
     };
     let seat = BotSeat::of(&Context::from_connection(caller, Actor::Bot, person))
