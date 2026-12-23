@@ -1,4 +1,4 @@
-# The MSRV job (rust-version 1.89 of Cargo.toml): proves that the workspace, with the UCUM crate octofhir-ucum (edition 2024, no declared
+# The MSRV job (rust-version 1.95 of Cargo.toml): proves that the workspace, with the UCUM crate octofhir-ucum (edition 2024, no declared
 # rust-version), builds on the minimum Rust. Required before any tag (review N2).
 name: msrv
 on:
@@ -12,6 +12,6 @@ jobs:
   msrv:
     uses: FreeSynergy-Net/fs-tool-release/.github/workflows/ci.yml@cf908a3c1ebe8a560e8dbb1b4fb6334bc5eeebf8
     with:
-      msrv: "1.91"
+      msrv: "1.95"
       rules: false
       licences: false
