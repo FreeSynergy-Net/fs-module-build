@@ -1,0 +1,64 @@
+format = "fsp/1"
+role = "module"
+# Sheet of the module `build`: every build, check or test is a run object; every message of a run is a diagnostic object that follows its run.
+# The runs are written by the module's own build service only (the generic words offer reads only); the columns are read-only with `word_written`.
+# A run holds the full sorted list of messages, which can pass the 1024 rows a part may hold, so the diagnostics are a kind of their own that follows the run.
+module = "build"
+contract = "build"
+contract_version = "0.1.0"
+scope = "own-contract"
+form_source_level = 2
+provides = ["build"]
+commands = []
+requires = []
+host = ">= 0.4"
+rights = "owner-only"
+
+[[kinds]]
+kind = "build-run"
+ai_access = "read"
+object = "BuildRun"
+names = "label"
+label = "build.run"
+sets = [{ "set" = "records.read", "version" = 1 }]
+word_written = ["label", "repo", "what", "packages", "asked-by", "priority", "state", "asked-at", "started-at", "ended-at", "errors", "warnings", "reason"]
+field = [
+  { name = "label", basic = "text", required = true, read_only = true, label = "build.run.label" },
+  # The folder of the project as the person named it; a flow input takes the folder reference of the files module, never a path text (card M2 of the fs-code checklist).
+  { name = "repo", basic = "text", required = true, read_only = true, label = "build.run.repo" },
+  { name = "what", basic = "choice", required = true, read_only = true, choices = ["check", "clippy", "build", "test"], label = "build.run.what" },
+  # The packages (`-p`) as one text, space separated; empty = the whole workspace.
+  { name = "packages", basic = "text", read_only = true, label = "build.run.packages" },
+  { name = "asked_by", basic = "text", required = true, read_only = true, label = "build.run.asked-by" },
+  { name = "priority", basic = "integer", required = true, read_only = true, label = "build.run.priority" },
+  { name = "state", basic = "choice", required = true, read_only = true, choices = ["waiting", "running", "done", "failed", "refused"], label = "build.run.state" },
+  { name = "asked_at", basic = "dateTime", required = true, read_only = true, label = "build.run.asked-at" },
+  { name = "started_at", basic = "dateTime", read_only = true, label = "build.run.started-at" },
+  { name = "ended_at", basic = "dateTime", read_only = true, label = "build.run.ended-at" },
+  { name = "errors", basic = "integer", required = true, read_only = true, label = "build.run.errors" },
+  { name = "warnings", basic = "integer", required = true, read_only = true, label = "build.run.warnings" },
+  { name = "reason", basic = "text", read_only = true, label = "build.run.reason" },
+]
+
+# One message of the compiler. It follows its run: while the run is in the trash or gone the message is not read, and a purge of the run removes it.
+[[kinds]]
+kind = "build-diagnostic"
+ai_access = "read"
+object = "BuildDiagnostic"
+names = "label"
+label = "build.diagnostic"
+sets = [{ "set" = "records.read", "version" = 1 }]
+word_written = ["label", "of-run", "level", "code", "file", "line", "column", "message", "rendered", "packages"]
+field = [
+  { name = "label", basic = "text", required = true, read_only = true, label = "build.diagnostic.label" },
+  { name = "of_run", basic = "reference", target = "BuildRun", required = true, read_only = true, follows = true, label = "build.diagnostic.run" },
+  { name = "level", basic = "choice", required = true, read_only = true, choices = ["error", "warning"], label = "build.diagnostic.level" },
+  { name = "code", basic = "text", read_only = true, label = "build.diagnostic.code" },
+  # The file of the main span, relative to the crate; the files module maps it to the file record of the project folder (card M2).
+  { name = "file", basic = "text", read_only = true, label = "build.diagnostic.file" },
+  { name = "line", basic = "integer", read_only = true, label = "build.diagnostic.line" },
+  { name = "column", basic = "integer", read_only = true, label = "build.diagnostic.column" },
+  { name = "message", basic = "text", required = true, read_only = true, label = "build.diagnostic.message" },
+  { name = "rendered", basic = "multilineText", read_only = true, label = "build.diagnostic.rendered" },
+  { name = "packages", basic = "text", read_only = true, label = "build.diagnostic.packages" },
+]
