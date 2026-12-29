@@ -131,19 +131,28 @@ impl Limit {
 
 impl fmt::Display for Limit {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        fn seen<T: fmt::Display>(v: &Option<T>) -> String {
-            v.as_ref()
-                .map_or_else(|| "unreadable".into(), ToString::to_string)
+        fn seen<T: fmt::Display>(v: Option<&T>) -> String {
+            v.map_or_else(|| "unreadable".into(), ToString::to_string)
         }
         write!(f, "{}: ", self.word())?;
         match self {
             Self::Process(n) => write!(f, "{n} is running"),
             Self::Ram { have, floor } => {
-                write!(f, "available RAM {} GB, floor {floor} GB", seen(have))
+                write!(
+                    f,
+                    "available RAM {} GB, floor {floor} GB",
+                    seen(have.as_ref())
+                )
             }
-            Self::Load { have, ceiling } => write!(f, "load-15 {}, ceiling {ceiling}", seen(have)),
+            Self::Load { have, ceiling } => {
+                write!(f, "load-15 {}, ceiling {ceiling}", seen(have.as_ref()))
+            }
             Self::Disk { have, step_over } => {
-                write!(f, "free disk {} GB, step over {step_over} GB", seen(have))
+                write!(
+                    f,
+                    "free disk {} GB, step over {step_over} GB",
+                    seen(have.as_ref())
+                )
             }
         }
     }

@@ -43,10 +43,10 @@ impl Reading for Procfs {
             if !file.to_string_lossy().bytes().all(|b| b.is_ascii_digit()) {
                 continue;
             }
-            if let Ok(comm) = std::fs::read_to_string(entry.path().join("comm")) {
-                if comm.trim_end() == name {
-                    return Some(true);
-                }
+            let named = std::fs::read_to_string(entry.path().join("comm"))
+                .is_ok_and(|comm| comm.trim_end() == name);
+            if named {
+                return Some(true);
             }
         }
         Some(false)

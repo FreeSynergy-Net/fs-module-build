@@ -1,4 +1,6 @@
 //! Rows of the machine guard on fake readings of the machine.
+//!
+//! Pattern: none (tests).
 
 use std::path::{Path, PathBuf};
 
