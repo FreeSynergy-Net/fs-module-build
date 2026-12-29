@@ -3,9 +3,10 @@
 //! Pattern: Facade – composes the server (fs-mcp `serve`), the build tools (`BuildCalls`), the queue (`fs-build`) and the
 //! seat. It is OFF unless a human turns it on (`FS_BUILD_MCP=on`) and gives it the key of its connection
 //! (`FS_BUILD_MCP_KEY`); both are stand-ins for the settings `fs.mcp.enabled` and the key store, which arrive with the
-//! settings module. Honest limit: while sessions run as the same OS user, the seat is attribution, not a wall.
+//! settings module. READ-ONLY: only `build.result` and `build.list` are offered; the start of a run is `workflow.run` of the workflow module, later. Honest limit: while sessions run as the same OS user, the seat is attribution, not a wall.
 
 mod port;
+mod read_only;
 
 use std::io::{stdin, stdout};
 use std::process::ExitCode;
@@ -13,7 +14,7 @@ use std::process::ExitCode;
 use capnp_compiler::mcpgen::rt::Switch;
 use fs_build::{DirRunStore, Queue, Settings};
 use fs_kernel_interfaces::module::{Actor, Caller, Context};
-use fs_kernel_mcp::serve::build::{BUILD_TOOLS, BuildCalls, Permit, catalog};
+use fs_kernel_mcp::serve::build::{BuildCalls, Permit, catalog};
 use fs_kernel_mcp::serve::{BotSeat, Connection, ConnectionKey, DenyAll, Server, ServerInfo};
 use fs_kernel_types::BasicValue as _;
 use futures::executor::LocalPool;
@@ -90,8 +91,10 @@ fn run() -> Result<(), String> {
             std::process::exit(2);
         });
     }
-    let server = Server::new(calls, BUILD_TOOLS, &catalog(), &HumanSwitch(on), info)
-        .map_err(|e| e.to_string())?;
+    // Read-only until the workflow module's `workflow.run` door exists: no tool starts a run (see `read_only`).
+    let table = read_only::table()?;
+    let server =
+        Server::new(calls, table, &catalog(), &HumanSwitch(on), info).map_err(|e| e.to_string())?;
     let connection = match key {
         Some(k) => Connection::keyed(&ConnectionKey::verified(&k)),
         None => Connection::keyless(),

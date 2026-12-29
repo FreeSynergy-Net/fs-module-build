@@ -1,6 +1,6 @@
 [package]
 name = "fs-build-mcp"
-description = "The build queue over MCP: build.run, build.result and build.list for an AI seat; off unless a human turns it on"
+description = "The build queue over MCP, read-only: build.result and build.list for an AI seat (the start of a run is workflow.run, later); off unless a human turns it on"
 version.workspace = true
 authors.workspace = true
 repository.workspace = true
