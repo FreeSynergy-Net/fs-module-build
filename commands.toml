@@ -21,7 +21,7 @@ object = "BuildRun"
 names = "label"
 label = "build.run"
 sets = [{ "set" = "records.read", "version" = 1 }]
-word_written = ["label", "repo", "what", "packages", "asked-by", "priority", "state", "asked-at", "started-at", "ended-at", "errors", "warnings", "reason", "worker", "log", "tests-passed", "tests-failed", "tests-skipped"]
+word_written = ["label", "repo", "what", "packages", "asked-by", "priority", "state", "asked-at", "started-at", "ended-at", "errors", "warnings", "reason", "worker", "log", "tests-passed", "tests-failed", "tests-skipped", "truncated"]
 field = [
   { name = "label", basic = "text", required = true, read_only = true, label = "build.run.label" },
   # The folder of the project as the person named it; a flow input takes the folder reference of the files module, never a path text (card M2 of the fs-code checklist).
@@ -45,6 +45,8 @@ field = [
   { name = "tests_passed", basic = "integer", read_only = true, label = "build.run.tests-passed" },
   { name = "tests_failed", basic = "integer", read_only = true, label = "build.run.tests-failed" },
   { name = "tests_skipped", basic = "integer", read_only = true, label = "build.run.tests-skipped" },
+  # How many diagnostics and failed tests were NOT stored because a run keeps at most 5000 and 1000 (the counts above stay the true numbers).
+  { name = "truncated", basic = "integer", read_only = true, label = "build.run.truncated" },
 ]
 
 # One message of the compiler. It follows its run: while the run is in the trash or gone the message is not read, and a purge of the run removes it.

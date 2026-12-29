@@ -24,7 +24,7 @@ pub use diagnostic::{Diagnostic, Diagnostics, Level};
 pub use error::{Error, Result};
 pub use ids::{PackageName, RunId};
 pub use pipes::{Pipe, Pipes};
-pub use queue::Queue;
+pub use queue::{Queue, process_alive};
 pub use render::Rendering;
 pub use run::{BuildRun, Counts, RunState, TestCounts, TestFailure, What, now};
 pub use runner::CargoRunner;

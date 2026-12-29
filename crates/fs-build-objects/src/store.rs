@@ -30,7 +30,11 @@ pub struct ObjectRunStore<P: RunPort> {
     port: P,
     now: fn() -> u128,
     pid: u32,
+    alive: fn(u32) -> bool,
 }
+
+/// A claim older than this is taken back even when its process looks alive (a lease; the pid may have been reused).
+pub const LEASE_SECONDS: u64 = 6 * 3600;
 
 fn store_error(e: PortError) -> Error {
     Error::Store(match e {
@@ -67,7 +71,19 @@ impl<P: RunPort> ObjectRunStore<P> {
 
     /// The same, with a clock of the rows.
     pub fn with_clock(port: P, pid: u32, now: fn() -> u128) -> Self {
-        Self { port, now, pid }
+        Self {
+            port,
+            now,
+            pid,
+            alive: fs_build::process_alive,
+        }
+    }
+
+    /// The same, with a test of whether a process is alive (the rows set it).
+    #[must_use]
+    pub fn with_liveness(mut self, alive: fn(u32) -> bool) -> Self {
+        self.alive = alive;
+        self
     }
 
     /// The port (the rows look at the fake behind it).
@@ -100,39 +116,36 @@ impl<P: RunPort> ObjectRunStore<P> {
         Ok(())
     }
 
+    /// Writes the diagnostics and failed tests that are not stored yet. A block is all-or-nothing and the rows are written in order, so after a
+    /// crash between blocks the number of rows already stored is the place to resume from: the next call completes the list.
     fn follow_up(&self, object: &ObjId, run: &BuildRun) -> Result<()> {
-        if !run.diagnostics.is_empty()
-            && self
-                .port
-                .list_of_run(DIAGNOSTIC, object)
-                .map_err(store_error)?
-                .is_empty()
-        {
-            let rows = run
-                .diagnostics
-                .iter()
-                .take(MAX_DIAGNOSTICS)
-                .enumerate()
-                .map(|(i, d)| diagnostic_row(&object.0, i, d))
-                .collect();
-            self.blocks(DIAGNOSTIC, rows)?;
-        }
-        if !run.failed_tests.is_empty()
-            && self
-                .port
-                .list_of_run(FAILURE, object)
-                .map_err(store_error)?
-                .is_empty()
-        {
-            let rows = run
-                .failed_tests
-                .iter()
-                .take(MAX_FAILURES)
-                .map(|f| failure_row(&object.0, f))
-                .collect();
-            self.blocks(FAILURE, rows)?;
-        }
-        Ok(())
+        let done = self
+            .port
+            .list_of_run(DIAGNOSTIC, object)
+            .map_err(store_error)?
+            .len();
+        let rows: Vec<Row> = run
+            .diagnostics
+            .iter()
+            .take(MAX_DIAGNOSTICS)
+            .enumerate()
+            .skip(done)
+            .map(|(i, d)| diagnostic_row(&object.0, i, d))
+            .collect();
+        self.blocks(DIAGNOSTIC, rows)?;
+        let done = self
+            .port
+            .list_of_run(FAILURE, object)
+            .map_err(store_error)?
+            .len();
+        let rows: Vec<Row> = run
+            .failed_tests
+            .iter()
+            .take(MAX_FAILURES)
+            .skip(done)
+            .map(|f| failure_row(&object.0, f))
+            .collect();
+        self.blocks(FAILURE, rows)
     }
 }
 
@@ -244,6 +257,13 @@ impl<P: RunPort> RunStore for ObjectRunStore<P> {
         let held = run_of(&stored.row).ok_or_else(|| Error::Store("unreadable-run".to_owned()))?;
         if held.state != RunState::Running {
             return Ok(());
+        }
+        // only a DEAD claimer's claim is taken back: its process is gone, or the lease is over; a live worker is never robbed
+        let age = held.started_at.map_or(u64::MAX, |at| {
+            u64::try_from((self.now)().saturating_sub(at) / 1000).unwrap_or(u64::MAX)
+        });
+        if held.worker.is_some_and(self.alive) && age <= LEASE_SECONDS {
+            return Err(Error::Refused("claim-held"));
         }
         let changes: Row = vec![
             ("state".to_owned(), RunState::Waiting.word().to_owned()),

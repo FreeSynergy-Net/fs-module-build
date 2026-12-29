@@ -16,6 +16,7 @@ struct Inner {
     objects: BTreeMap<(String, String), Stored>,
     blocks: Vec<usize>,
     refuse: Option<String>,
+    blocks_left: Option<usize>,
 }
 
 /// The fake.
@@ -32,6 +33,11 @@ impl FakePort {
     /// The next write is refused with this host word.
     pub fn refuse_next(&self, word: &str) {
         self.0.lock().unwrap().refuse = Some(word.to_owned());
+    }
+
+    /// The host fails (is unreachable) after this many more `create_many` blocks: a crash between blocks.
+    pub fn fail_after_blocks(&self, blocks: usize) {
+        self.0.lock().unwrap().blocks_left = Some(blocks);
     }
 
     /// The sizes of the `create_many` blocks so far.
@@ -115,6 +121,12 @@ impl RunPort for FakePort {
             let mut inner = self.0.lock().unwrap();
             if let Some(word) = inner.refuse.take() {
                 return Err(PortError::Refused(word));
+            }
+            if let Some(left) = inner.blocks_left.as_mut() {
+                if *left == 0 {
+                    return Err(PortError::Unavailable);
+                }
+                *left -= 1;
             }
             if rows.len() > BLOCK_ROWS {
                 return Err(PortError::Refused("block-too-large".to_owned()));

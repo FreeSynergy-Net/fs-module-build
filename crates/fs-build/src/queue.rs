@@ -194,12 +194,15 @@ impl<S: RunStore> Queue<S> {
 }
 
 #[cfg(target_os = "linux")]
-fn process_alive(pid: u32) -> bool {
+/// Whether a process of this machine is still there (Linux: its `/proc` entry; elsewhere always true, so a claim is never robbed).
+#[must_use]
+pub fn process_alive(pid: u32) -> bool {
     Path::new("/proc").join(pid.to_string()).exists()
 }
 
 #[cfg(not(target_os = "linux"))]
-fn process_alive(_pid: u32) -> bool {
+#[must_use]
+pub fn process_alive(_pid: u32) -> bool {
     true
 }
 

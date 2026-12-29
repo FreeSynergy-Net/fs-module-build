@@ -45,6 +45,13 @@ fn some(row: &mut Row, key: &str, value: Option<String>) {
     }
 }
 
+/// How many messages and failed tests are NOT stored because of the bounds (the counts of the run stay the true numbers).
+#[must_use]
+pub fn truncated(run: &BuildRun) -> usize {
+    run.diagnostics.len().saturating_sub(MAX_DIAGNOSTICS)
+        + run.failed_tests.len().saturating_sub(MAX_FAILURES)
+}
+
 /// The fields a run is created with (and changed by): everything but `asked-by`, which the host computes.
 #[must_use]
 pub fn run_row(run: &BuildRun) -> Row {
@@ -68,6 +75,7 @@ pub fn run_row(run: &BuildRun) -> Row {
         pair("tests-passed", run.tests.passed.to_string()),
         pair("tests-failed", run.tests.failed.to_string()),
         pair("tests-skipped", run.tests.skipped.to_string()),
+        pair("truncated", truncated(run).to_string()),
     ];
     some(&mut row, "started-at", run.started_at.map(to_text));
     some(&mut row, "ended-at", run.ended_at.map(to_text));

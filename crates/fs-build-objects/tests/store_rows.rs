@@ -269,3 +269,78 @@ fn a_host_refusal_is_an_error_with_its_word_and_an_unknown_run_is_unknown() {
         Err(Error::UnknownRun)
     ));
 }
+
+fn failed_run_with(s: &ObjectRunStore<FakePort>, count: usize) -> BuildRun {
+    let mut r = run();
+    s.put(&r).unwrap();
+    assert!(s.claim(&r.id).unwrap());
+    r.state = RunState::Failed;
+    r.diagnostics = (0..count).map(diagnostic).collect();
+    r
+}
+
+#[test]
+fn a_crash_between_the_blocks_is_completed_by_the_next_put() {
+    let s = store();
+    let r = failed_run_with(&s, 1200);
+    s.port().fail_after_blocks(1);
+    assert!(matches!(s.put(&r), Err(Error::Store(word)) if word == "unavailable"));
+    let id = s
+        .port()
+        .find_by_label(RUN, r.id.as_str())
+        .unwrap()
+        .unwrap()
+        .id;
+    assert_eq!(
+        s.port().list_of_run(DIAGNOSTIC, &id).unwrap().len(),
+        BLOCK_ROWS,
+        "one block is stored"
+    );
+    // the run itself already moved to its end state; the next put resumes from what is stored
+    let s2 = s;
+    let mut again = r.clone();
+    again.state = RunState::Failed;
+    s2.port().fail_after_blocks(usize::MAX);
+    s2.put(&again).unwrap();
+    let back = s2.get(&r.id).unwrap();
+    assert_eq!(back.diagnostics.len(), 1200);
+    assert_eq!(back.diagnostics[1100], diagnostic(1100));
+}
+
+#[test]
+fn a_live_claimer_is_never_robbed_but_a_dead_one_is() {
+    let live = ObjectRunStore::with_clock(FakePort::new(), 4242, clock).with_liveness(|_| true);
+    let r = run();
+    live.put(&r).unwrap();
+    assert!(live.claim(&r.id).unwrap());
+    assert!(matches!(
+        live.release_claim(&r.id),
+        Err(Error::Refused("claim-held"))
+    ));
+    assert_eq!(live.get(&r.id).unwrap().state, RunState::Running);
+    let dead = ObjectRunStore::with_clock(FakePort::new(), 4242, clock).with_liveness(|_| false);
+    dead.put(&r).unwrap();
+    assert!(dead.claim(&r.id).unwrap());
+    dead.release_claim(&r.id).unwrap();
+    assert_eq!(dead.get(&r.id).unwrap().state, RunState::Waiting);
+}
+
+#[test]
+fn rows_over_the_bounds_are_counted_on_the_run() {
+    let s = store();
+    let r = failed_run_with(&s, MAX_DIAGNOSTICS + 7);
+    s.put(&r).unwrap();
+    let row = s
+        .port()
+        .find_by_label(RUN, r.id.as_str())
+        .unwrap()
+        .unwrap()
+        .row;
+    assert_eq!(
+        row.iter()
+            .find(|(k, _)| k == "truncated")
+            .map(|(_, v)| v.as_str()),
+        Some("7")
+    );
+    assert_eq!(s.get(&r.id).unwrap().diagnostics.len(), MAX_DIAGNOSTICS);
+}

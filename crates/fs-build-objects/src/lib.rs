@@ -16,8 +16,8 @@ mod time;
 pub use fake::FakePort;
 pub use map::{
     MAX_DIAGNOSTICS, MAX_FAILURES, MAX_MESSAGE, MAX_OUTPUT, MAX_RENDERED, bounded, diagnostic_row,
-    failure_row, run_changes, run_of, run_row,
+    failure_row, run_changes, run_of, run_row, truncated,
 };
 pub use port::{ObjId, PortError, Row, RunPort, Stored};
-pub use store::{BLOCK_BYTES, BLOCK_ROWS, DIAGNOSTIC, FAILURE, ObjectRunStore, RUN};
+pub use store::{BLOCK_BYTES, BLOCK_ROWS, DIAGNOSTIC, FAILURE, LEASE_SECONDS, ObjectRunStore, RUN};
 pub use time::{from_text, to_text};
