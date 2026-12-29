@@ -21,7 +21,7 @@ object = "BuildRun"
 names = "label"
 label = "build.run"
 sets = [{ "set" = "records.read", "version" = 1 }]
-word_written = ["label", "repo", "what", "packages", "asked-by", "priority", "state", "asked-at", "started-at", "ended-at", "errors", "warnings", "reason"]
+word_written = ["label", "repo", "what", "packages", "asked-by", "ran-by", "priority", "state", "asked-at", "started-at", "ended-at", "errors", "warnings", "reason"]
 field = [
   { name = "label", basic = "text", required = true, read_only = true, label = "build.run.label" },
   # The folder of the project as the person named it; a flow input takes the folder reference of the files module, never a path text (card M2 of the fs-code checklist).
@@ -30,6 +30,8 @@ field = [
   # The packages (`-p`) as one text, space separated; empty = the whole workspace.
   { name = "packages", basic = "text", read_only = true, label = "build.run.packages" },
   { name = "asked_by", basic = "text", required = true, read_only = true, computed = "actor", label = "build.run.asked-by" },
+  # Who did the run: a plain read-only reference to an Actor (the base kind of the object host). The runner kind (one kind `runner`) lives in fs-module-runners; the target is re-pointed there later without a tag.
+  { name = "ran_by", basic = "reference", target = "Actor", read_only = true, label = "build.run.ran-by" },
   { name = "priority", basic = "integer", required = true, read_only = true, label = "build.run.priority" },
   { name = "state", basic = "choice", required = true, read_only = true, choices = ["waiting", "running", "done", "failed", "refused"], label = "build.run.state" },
   { name = "asked_at", basic = "dateTime", required = true, read_only = true, label = "build.run.asked-at" },
@@ -61,18 +63,4 @@ field = [
   { name = "message", basic = "text", required = true, read_only = true, label = "build.diagnostic.message" },
   { name = "rendered", basic = "multilineText", read_only = true, label = "build.diagnostic.rendered" },
   { name = "packages", basic = "text", read_only = true, label = "build.diagnostic.packages" },
-]
-
-# The machine that does a run: it is an Actor (the base kind of the object host), so a field that names "who did this" can point at it. The run is the actor: one home, no table of abilities (the door keeps a compiled floor: a non-person actor has none). No create word for a person, a bot or an AI seat. A rights field in any sheet targets the exact person kind, never Actor.
-[[kinds]]
-kind = "build-runner"
-ai_access = "read"
-object = "BuildRunner"
-names = "label"
-label = "build.runner"
-extends = ["Actor"]
-sets = [{ "set" = "records.read", "version" = 1 }]
-word_written = ["label"]
-field = [
-  { name = "label", basic = "text", required = true, read_only = true, label = "build.runner.label" },
 ]
