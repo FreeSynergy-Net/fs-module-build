@@ -1,4 +1,4 @@
-# fs-module-build
+# fs-module-builds
 
 The build queue. Every build or check is a run object you can see. One queue runs N pipes (a setting), and every run returns the full result: all errors and warnings at once, sorted by file and line, the same message from two targets listed once. Releases are still built only by the CI.
 

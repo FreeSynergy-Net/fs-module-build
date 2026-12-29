@@ -5,7 +5,7 @@ members = ["crates/fs-build", "crates/fs-build-mcp", "crates/fs-build-objects"]
 [workspace.package]
 version = "0.0.1"
 authors = ["FreeSynergy <support@freesynergy.net>"]
-repository = "https://github.com/FreeSynergy-Net/fs-module-build"
+repository = "https://github.com/FreeSynergy-Net/fs-module-builds"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 rust-version = "1.95"

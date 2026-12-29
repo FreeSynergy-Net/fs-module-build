@@ -1,4 +1,4 @@
-# fs-module-build: checklist
+# fs-module-builds: checklist
 
 What is left to complete this repo. Design: the build-queue cut (`.scratch/ideas/CUT-build-queue-and-mcp.md`).
 

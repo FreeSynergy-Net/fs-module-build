@@ -1,4 +1,4 @@
-# cargo-nextest profiles for fs-module-build (little tests, run once per module: CLAUDE.md section 4).
+# cargo-nextest profiles for fs-module-builds (little tests, run once per module: CLAUDE.md section 4).
 [profile.default]
 fail-fast = false
 
