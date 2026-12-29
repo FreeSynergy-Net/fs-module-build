@@ -5,7 +5,7 @@
 # CONFIRMED variant (security card B2): the variant is a binding key of the whole workflow, and a person's consent step `confirm:1.0.0@<answer namespace>`
 # comes BEFORE the first run; the namespace is not named yet (card in the CHECKLIST of fs-workflow-general). Only the confirmed variant is shipped.
 # DRAFT: the word `build.run` of module build is declared in this repo's sheet (commands.toml) but the sheet is not read by the plan reader's word table
-# yet; until then the reader may refuse `word-undeclared`. Inputs of the run (references are single-key tables `{ ref = "input.<name>" }`, the review ruling on reference spelling): `repo` (the folder reference of the files module, a text until it exists)
+# yet; until then the reader may refuse `word-undeclared`. Inputs of the run (references are single-key tables `{ ref = "input.<name>" }`): `repo` (the folder reference of the files module, a text until it exists)
 # and `package` (the touched crate).
 [workflow]
 name = "build-check-clippy-test"
