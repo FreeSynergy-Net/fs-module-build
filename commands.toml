@@ -21,7 +21,7 @@ object = "BuildRun"
 names = "label"
 label = "build.run"
 sets = [{ "set" = "records.read", "version" = 1 }]
-word_written = ["label", "repo", "what", "packages", "asked-by", "priority", "state", "asked-at", "started-at", "ended-at", "errors", "warnings", "reason"]
+word_written = ["label", "repo", "what", "packages", "asked-by", "priority", "state", "asked-at", "started-at", "ended-at", "errors", "warnings", "reason", "worker", "log", "tests-passed", "tests-failed", "tests-skipped"]
 field = [
   { name = "label", basic = "text", required = true, read_only = true, label = "build.run.label" },
   # The folder of the project as the person named it; a flow input takes the folder reference of the files module, never a path text (card M2 of the fs-code checklist).
@@ -38,6 +38,13 @@ field = [
   { name = "errors", basic = "integer", required = true, read_only = true, label = "build.run.errors" },
   { name = "warnings", basic = "integer", required = true, read_only = true, label = "build.run.warnings" },
   { name = "reason", basic = "text", read_only = true, label = "build.run.reason" },
+  # The process that holds the run while it runs (to notice a dead worker, with `started_at`).
+  { name = "worker", basic = "integer", read_only = true, label = "build.run.worker" },
+  # The path of the raw log (a path text until the folder reference of the files module exists; it never holds a secret).
+  { name = "log", basic = "text", read_only = true, label = "build.run.log" },
+  { name = "tests_passed", basic = "integer", read_only = true, label = "build.run.tests-passed" },
+  { name = "tests_failed", basic = "integer", read_only = true, label = "build.run.tests-failed" },
+  { name = "tests_skipped", basic = "integer", read_only = true, label = "build.run.tests-skipped" },
 ]
 
 # One message of the compiler. It follows its run: while the run is in the trash or gone the message is not read, and a purge of the run removes it.
@@ -75,4 +82,23 @@ sets = [{ "set" = "records.read", "version" = 1 }]
 word_written = ["label"]
 field = [
   { name = "label", basic = "text", required = true, read_only = true, label = "build.runner.label" },
+]
+
+# One failed test of a test run. It follows its run like a diagnostic (a run can have more failed tests than a part holds rows).
+[[kinds]]
+kind = "build-test-failure"
+ai_access = "read"
+object = "BuildTestFailure"
+names = "label"
+label = "build.test-failure"
+sets = [{ "set" = "records.read", "version" = 1 }]
+word_written = ["label", "of-run", "message", "output"]
+field = [
+  # The test (`binary::path`).
+  { name = "label", basic = "text", required = true, read_only = true, label = "build.test-failure.label" },
+  { name = "of_run", basic = "reference", target = "BuildRun", required = true, read_only = true, follows = true, label = "build.test-failure.run" },
+  # The first line of the failure.
+  { name = "message", basic = "text", required = true, read_only = true, label = "build.test-failure.message" },
+  # The output of the test as nextest reported it; bounded by the adapter (a cap per failure and per run).
+  { name = "output", basic = "multilineText", read_only = true, label = "build.test-failure.output" },
 ]

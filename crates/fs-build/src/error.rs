@@ -17,6 +17,9 @@ pub enum Error {
     /// The request was refused before cargo ran; the reason is a word name of [`crate::Words`].
     #[error("refused: {0}")]
     Refused(&'static str),
+    /// The object store refused or could not be reached (the reason is a short fact, never the text of a run).
+    #[error("object store: {0}")]
+    Store(String),
     /// There is no run with this id.
     #[error("unknown-run")]
     UnknownRun,

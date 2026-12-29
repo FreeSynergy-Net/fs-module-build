@@ -26,7 +26,7 @@ pub use ids::{PackageName, RunId};
 pub use pipes::{Pipe, Pipes};
 pub use queue::Queue;
 pub use render::Rendering;
-pub use run::{BuildRun, Counts, RunState, TestCounts, TestFailure, What};
+pub use run::{BuildRun, Counts, RunState, TestCounts, TestFailure, What, now};
 pub use runner::CargoRunner;
 pub use settings::Settings;
 pub use store::{Claimer, DirRunStore, RunStore};

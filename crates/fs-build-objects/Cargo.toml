@@ -1,0 +1,19 @@
+[package]
+name = "fs-build-objects"
+description = "The run store of the build module over the object host: the runs, their diagnostics and failed tests as objects of the sheet, behind a small port with an in-memory fake"
+version.workspace = true
+authors.workspace = true
+repository.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = ["freesynergy"]
+
+[lib]
+name = "fs_build_objects"
+
+[dependencies]
+fs-build = { version = "0.0.1", path = "../fs-build", registry = "freesynergy" }
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }

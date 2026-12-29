@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/fs-build", "crates/fs-build-mcp"]
+members = ["crates/fs-build", "crates/fs-build-mcp", "crates/fs-build-objects"]
 
 [workspace.package]
 version = "0.0.1"
