@@ -37,42 +37,49 @@ pub fn to_text(ms: u128) -> String {
         .min(253_402_300_799_999);
     let days = i64::try_from(ms.div_euclid(MS_DAY)).unwrap_or(0);
     let rest = ms.rem_euclid(MS_DAY);
-    let (y, m, d) = civil_from_days(days);
-    let (h, mi, s, milli) = (
-        rest / 3_600_000,
-        rest / 60_000 % 60,
-        rest / 1000 % 60,
-        rest % 1000,
-    );
-    format!("{y:04}-{m:02}-{d:02}T{h:02}:{mi:02}:{s:02}.{milli:03}Z")
+    let (year, month, day) = civil_from_days(days);
+    let hour = rest / 3_600_000;
+    let minute = rest / 60_000 % 60;
+    let second = rest / 1000 % 60;
+    let milli = rest % 1000;
+    format!("{year:04}-{month:02}-{day:02}T{hour:02}:{minute:02}:{second:02}.{milli:03}Z")
 }
 
 /// The moment of a text written by [`to_text`]; `None` for any other text.
 #[must_use]
 pub fn from_text(text: &str) -> Option<u128> {
-    let b = text.as_bytes();
-    if b.len() != 24
-        || b[4] != b'-'
-        || b[7] != b'-'
-        || b[10] != b'T'
-        || b[13] != b':'
-        || b[16] != b':'
-        || b[19] != b'.'
-        || b[23] != b'Z'
+    let bytes = text.as_bytes();
+    if bytes.len() != 24
+        || bytes[4] != b'-'
+        || bytes[7] != b'-'
+        || bytes[10] != b'T'
+        || bytes[13] != b':'
+        || bytes[16] != b':'
+        || bytes[19] != b'.'
+        || bytes[23] != b'Z'
     {
         return None;
     }
-    let num = |a: usize, z: usize| text.get(a..z)?.parse::<i64>().ok();
-    let (y, m, d) = (num(0, 4)?, num(5, 7)?, num(8, 10)?);
-    let (h, mi, s, milli) = (num(11, 13)?, num(14, 16)?, num(17, 19)?, num(20, 23)?);
-    if !(1..=12).contains(&m) || !(1..=31).contains(&d) || h > 23 || mi > 59 || s > 59 {
+    let number = |from: usize, to: usize| text.get(from..to)?.parse::<i64>().ok();
+    let (year, month, day) = (number(0, 4)?, number(5, 7)?, number(8, 10)?);
+    let hour = number(11, 13)?;
+    let minute = number(14, 16)?;
+    let second = number(17, 19)?;
+    let milli = number(20, 23)?;
+    if !(1..=12).contains(&month)
+        || !(1..=31).contains(&day)
+        || hour > 23
+        || minute > 59
+        || second > 59
+    {
         return None;
     }
-    let days = days_from_civil(y, m, d);
+    let days = days_from_civil(year, month, day);
     // the round trip refuses a day that does not exist (31 February)
-    if civil_from_days(days) != (y, m, d) {
+    if civil_from_days(days) != (year, month, day) {
         return None;
     }
-    let ms = i128::from(days) * MS_DAY + i128::from(((h * 60 + mi) * 60 + s) * 1000 + milli);
+    let ms =
+        i128::from(days) * MS_DAY + i128::from(((hour * 60 + minute) * 60 + second) * 1000 + milli);
     u128::try_from(ms).ok()
 }

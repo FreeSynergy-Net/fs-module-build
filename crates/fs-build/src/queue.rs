@@ -201,6 +201,7 @@ pub fn process_alive(pid: u32) -> bool {
 }
 
 #[cfg(not(target_os = "linux"))]
+/// Whether a process of this machine is still there (not known here: always true, so a claim is never robbed).
 #[must_use]
 pub fn process_alive(_pid: u32) -> bool {
     true

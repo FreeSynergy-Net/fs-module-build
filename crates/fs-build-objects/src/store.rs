@@ -66,6 +66,7 @@ impl<P: RunPort> ObjectRunStore<P> {
             port,
             now: fs_build::now,
             pid,
+            alive: fs_build::process_alive,
         }
     }
 
