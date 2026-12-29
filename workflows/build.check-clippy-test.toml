@@ -1,0 +1,27 @@
+# DRAFT: the flow `build.check-clippy-test`: check, clippy and test of ONE crate of a project, one run after the other. Written with the help of Claude (Anthropic).
+# Reader: fs-workflow-notation short form (profile data). The file holds no actor, no permit, no gate, no condition and no loop; every step runs as the
+# machine actor of the run through the door. The word `build.run` is `human_only` (a build runs build.rs, which is code of the project), so NO AI seat or bot
+# can start this flow: the bit belongs to the word, not to this file.
+# CONFIRMED variant (security card B2): the variant is a binding key of the whole workflow, and a person's consent step `confirm:1.0.0@<answer namespace>`
+# comes BEFORE the first run; the namespace is not named yet (card in the CHECKLIST of fs-workflow-general). Only the confirmed variant is shipped.
+# DRAFT: the word `build.run` of module build is declared in this repo's sheet (commands.toml) but the sheet is not read by the plan reader's word table
+# yet; until then the reader may refuse `word-undeclared`. Inputs of the run: `repo` (the folder reference of the files module, a text until it exists)
+# and `package` (the touched crate).
+[workflow]
+name = "build-check-clippy-test"
+profile = "data"
+
+[[step]]
+id = "check"
+call = "build.run:0.1.0@build"
+with = { repo = "${ .input.repo }", what = "check", packages = "${ .input.package }" }
+
+[[step]]
+id = "clippy"
+call = "build.run:0.1.0@build"
+with = { repo = "${ .input.repo }", what = "clippy", packages = "${ .input.package }" }
+
+[[step]]
+id = "test"
+call = "build.run:0.1.0@build"
+with = { repo = "${ .input.repo }", what = "test", packages = "${ .input.package }" }

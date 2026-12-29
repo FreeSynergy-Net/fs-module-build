@@ -9,7 +9,6 @@ contract_version = "0.1.0"
 scope = "own-contract"
 form_source_level = 2
 provides = ["build"]
-commands = []
 requires = []
 host = ">= 0.4"
 rights = "owner-only"
@@ -107,3 +106,40 @@ field = [
   # The output of the test as nextest reported it; bounded by the adapter (a cap per failure and per run).
   { name = "output", basic = "multilineText", read_only = true, label = "build.test-failure.output" },
 ]
+
+# The word that starts a run. A build runs `build.rs` and the tests of the project, which is CODE: only a person starts it (human_only), after the
+# confirmation of the flow `build.check-clippy-test.confirmed`; no AI seat and no bot can. The environment of the run (own target directory,
+# an allow list of variables, a memory and time limit) is the card B2 of the CHECKLIST.
+[[commands]]
+capability = "build.run"
+object = "BuildRun"
+activity = "Create"
+access = "write"
+human_only = true
+call = "FormSource.invoke"
+label = "build.cmd.run"
+help = { topic = "build-run", text = "build.help.run" }
+
+[[commands.params]]
+path = "repo"
+type = "text"
+required = true
+order = 1
+label = "build.param.repo"
+hint = "build.hint.repo"
+
+[[commands.params]]
+path = "what"
+type = "text"
+required = true
+order = 2
+label = "build.param.what"
+hint = "build.hint.what"
+choices = [{ value = "check", label = "build.choice.check" }, { value = "clippy", label = "build.choice.clippy" }, { value = "build", label = "build.choice.build" }, { value = "test", label = "build.choice.test" }]
+
+[[commands.params]]
+path = "packages"
+type = "text"
+order = 3
+label = "build.param.packages"
+hint = "build.hint.packages"
