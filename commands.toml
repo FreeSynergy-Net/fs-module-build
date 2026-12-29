@@ -21,6 +21,7 @@ object = "BuildRun"
 names = "label"
 label = "build.run"
 sets = [{ "set" = "records.read", "version" = 1 }]
+forms = ["rows@1.0.0"]
 word_written = ["label", "repo", "what", "packages", "asked-by", "priority", "state", "asked-at", "started-at", "ended-at", "errors", "warnings", "reason", "worker", "log", "tests-passed", "tests-failed", "tests-skipped", "truncated"]
 field = [
   { name = "label", basic = "text", required = true, read_only = true, label = "build.run.label" },
@@ -57,6 +58,7 @@ object = "BuildDiagnostic"
 names = "label"
 label = "build.diagnostic"
 sets = [{ "set" = "records.read", "version" = 1 }]
+forms = ["rows@1.0.0"]
 word_written = ["label", "of-run", "level", "code", "file", "line", "column", "message", "rendered", "packages"]
 field = [
   { name = "label", basic = "text", required = true, read_only = true, label = "build.diagnostic.label" },
@@ -94,6 +96,7 @@ object = "BuildTestFailure"
 names = "label"
 label = "build.test-failure"
 sets = [{ "set" = "records.read", "version" = 1 }]
+forms = ["rows@1.0.0"]
 word_written = ["label", "of-run", "message", "output"]
 field = [
   # The test (`binary::path`).
