@@ -119,7 +119,12 @@ impl<'a> CargoRunner<'a> {
                 .replace("{test_threads}", &self.settings.test_threads.to_string())
         }))
         .current_dir(&run.repo);
-        cmd.arg(format!("-j{}", self.settings.jobs));
+        // `cargo nextest` reads `-j` as its TEST THREADS (set by `{test_threads}` in the command); its build jobs are `--build-jobs`.
+        if run.what == What::Test {
+            cmd.arg("--build-jobs").arg(self.settings.jobs.to_string());
+        } else {
+            cmd.arg(format!("-j{}", self.settings.jobs));
+        }
         if run.packages.is_empty() {
             cmd.arg("--workspace");
         }
