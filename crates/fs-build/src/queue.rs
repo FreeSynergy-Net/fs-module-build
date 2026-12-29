@@ -9,21 +9,47 @@ use std::time::{Duration, Instant};
 
 use crate::run::now;
 use crate::{
-    BuildRun, CargoRunner, Error, PackageName, Pipes, Result, RunId, RunState, RunStore, Settings,
-    What,
+    BuildRun, CargoRunner, Error, PackageName, Pipes, Reading, Result, RunId, RunState, RunStore,
+    Settings, Verdict, What, verdict,
 };
 
 /// The queue over a store.
 pub struct Queue<S: RunStore> {
     settings: Settings,
     store: S,
+    reading: Box<dyn Reading + Send + Sync>,
 }
 
 impl<S: RunStore> Queue<S> {
     /// A queue with these settings over this store.
     #[must_use]
     pub fn new(settings: Settings, store: S) -> Self {
-        Self { settings, store }
+        #[cfg(target_os = "linux")]
+        let reading: Box<dyn Reading + Send + Sync> = Box::new(crate::Procfs);
+        #[cfg(not(target_os = "linux"))]
+        let reading: Box<dyn Reading + Send + Sync> = Box::new(crate::Unreadable);
+        Self {
+            settings,
+            store,
+            reading,
+        }
+    }
+
+    /// The same queue with another reading of the machine (a test hands in a fake one).
+    #[must_use]
+    pub fn with_reading(mut self, reading: Box<dyn Reading + Send + Sync>) -> Self {
+        self.reading = reading;
+        self
+    }
+
+    /// How many pipes the machine allows right now, and the limit that lowered it.
+    #[must_use]
+    pub fn guard(&self) -> Verdict {
+        verdict(
+            &self.settings.machine,
+            self.settings.pipes,
+            self.reading.as_ref(),
+        )
     }
 
     /// The store (to read runs).
@@ -89,7 +115,7 @@ impl<S: RunStore> Queue<S> {
         if waiting.is_empty() {
             return Ok(false);
         }
-        let pipes = Pipes::new(&self.settings.slot_dir, self.settings.pipes);
+        let pipes = Pipes::new(&self.settings.slot_dir, self.guard().pipes);
         let Some(_pipe) = pipes.try_take()? else {
             return Ok(false);
         };
@@ -114,12 +140,22 @@ impl<S: RunStore> Queue<S> {
     /// # Errors
     /// When the run is unknown or the store fails.
     pub fn wait(&self, id: &RunId) -> Result<BuildRun> {
+        let mut said = None;
         loop {
             let run = self.store.get(id)?;
             if run.state.is_over() {
                 return Ok(run);
             }
             if !self.pump()? {
+                // A limit of the machine that holds the queue is named once per change, so a waiting caller knows why.
+                let limit = self.guard().limit;
+                if limit.is_some() && limit != said {
+                    eprintln!(
+                        "fs-build: waiting, {}",
+                        limit.as_ref().map(ToString::to_string).unwrap_or_default()
+                    );
+                }
+                said = limit;
                 std::thread::sleep(Duration::from_secs(self.settings.poll_seconds));
             }
         }

@@ -114,10 +114,10 @@ impl<'a> CargoRunner<'a> {
             }
             None => Command::new("cargo"),
         };
-        cmd.args(
-            args.iter()
-                .map(|a| a.replace("{nextest_config}", &nextest_config.to_string_lossy())),
-        )
+        cmd.args(args.iter().map(|a| {
+            a.replace("{nextest_config}", &nextest_config.to_string_lossy())
+                .replace("{test_threads}", &self.settings.test_threads.to_string())
+        }))
         .current_dir(&run.repo);
         cmd.arg(format!("-j{}", self.settings.jobs));
         if run.packages.is_empty() {

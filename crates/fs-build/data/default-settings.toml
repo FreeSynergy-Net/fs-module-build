@@ -1,14 +1,13 @@
 # Default settings of the build queue (named data, section 7a.10). The setting `build.pipes` is served by
 # the settings module once it declares it; until then this file (and an optional override file) is the source.
 
-# How many builds run at the same time. The machine guard may only LOWER this for a while, never raise it.
-# RULE: keep this at 2 or less until the machine guard of build-slot.sh (RAM floor, load ceiling, llama probe, disk steps)
-# is ported into this queue; with the guard, up to 4.
-pipes = 2
+# How many builds run at the same time, at most. The machine guard (`[machine]` below) may only LOWER this for a while, never raise it.
+pipes = 4
 # An empty claim file older than this many seconds is stale (its claimer died before it wrote its process id).
 stale_claim_seconds = 30
-# Cargo jobs per run (as build-slot.sh).
-jobs = 8
+# Cargo jobs per run and test threads per run (nextest): a run must not take the whole machine (a load of 518 on 29.12.2026 came from one test build with one linker per test binary).
+jobs = 4
+test_threads = 4
 # Every run starts through this wrapper: no core dump, a memory limit of its own, a time limit of 7200 seconds
 # (a hung build must not hold a pipe forever). The command and its arguments follow. Empty = cargo directly.
 wrapper = ["timeout", "7200", "sh", "-c", "ulimit -c 0; exec \"$0\" \"$@\"", "/srv/FreeSynergy/.scratch/limited.sh", "-m", "20G"]
@@ -37,11 +36,26 @@ SCCACHE_IDLE_TIMEOUT = "600"
 SCCACHE_SERVER_PORT = "4231"
 SCCACHE_CONF = "/dev/null"
 # Linux with ld.lld installed (as build-slot.sh); a machine without it overrides this in its settings file.
-RUSTFLAGS = "-C link-arg=-fuse-ld=lld"
+# The linker uses 2 threads, not one per core.
+RUSTFLAGS = "-C link-arg=-fuse-ld=lld -C link-arg=-Wl,--threads=2"
+
+# The machine guard (the port of the guard of build-slot.sh): limits of the machine as data. While one holds, only `pipes_floor` pipes start NEW runs.
+# A reading that cannot be taken counts as the worst case.
+[machine]
+pipes_floor = 2
+# Available RAM (gigabytes) must be ABOVE this.
+ram_floor_gb = 60
+# The 15-minute load average must be BELOW this.
+load15_ceiling = 20.0
+# The volume whose free space is read, and the disk rule: free space above `free_gb_over` allows that many pipes (below the lowest step: the floor).
+disk_path = "/srv"
+disk_steps = [{ free_gb_over = 300, pipes = 4 }, { free_gb_over = 149, pipes = 3 }]
+# A running process of one of these names (a model server using the RAM) holds the queue at the floor.
+hold_while_running = ["llama-server"]
 
 # What each kind of run calls (never a user-given command line). `{nextest_config}` is replaced by the config file the queue writes.
 [commands]
 check = ["check", "--keep-going", "--message-format=json"]
 clippy = ["clippy", "--keep-going", "--message-format=json"]
 build = ["build", "--keep-going", "--message-format=json"]
-test = ["nextest", "run", "--no-fail-fast", "--cargo-message-format", "json", "--config-file", "{nextest_config}"]
+test = ["nextest", "run", "--no-fail-fast", "--test-threads", "{test_threads}", "--cargo-message-format", "json", "--config-file", "{nextest_config}"]

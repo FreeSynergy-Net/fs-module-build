@@ -5,6 +5,24 @@
 use super::*;
 use crate::DirRunStore;
 
+/// A roomy machine, so a row of the queue does not depend on the machine it runs on (the rows of the guard are in `guard_tests.rs`).
+struct Roomy;
+
+impl Reading for Roomy {
+    fn available_ram_gb(&self) -> Option<u64> {
+        Some(1000)
+    }
+    fn load15(&self) -> Option<f64> {
+        Some(0.0)
+    }
+    fn free_disk_gb(&self, _path: &Path) -> Option<u64> {
+        Some(10_000)
+    }
+    fn process_running(&self, _name: &str) -> Option<bool> {
+        Some(false)
+    }
+}
+
 fn queue(dir: &Path) -> Queue<DirRunStore> {
     let mut s = Settings::builtin().unwrap();
     s.runs_dir = dir.join("runs");
@@ -13,7 +31,7 @@ fn queue(dir: &Path) -> Queue<DirRunStore> {
     s.repo_root = dir.to_owned();
     s.poll_seconds = 1;
     let store = DirRunStore::open(&s.runs_dir).unwrap();
-    Queue::new(s, store)
+    Queue::new(s, store).with_reading(Box::new(Roomy))
 }
 
 fn repo(dir: &Path) -> std::path::PathBuf {

@@ -9,6 +9,11 @@
 
 mod diagnostic;
 mod error;
+mod guard;
+#[cfg(target_os = "linux")]
+mod guard_reading;
+#[cfg(test)]
+mod guard_tests;
 mod ids;
 mod junit;
 mod pipes;
@@ -22,6 +27,9 @@ mod words;
 
 pub use diagnostic::{Diagnostic, Diagnostics, Level};
 pub use error::{Error, Result};
+pub use guard::{DiskStep, Limit, Machine, Reading, Unreadable, Verdict, verdict};
+#[cfg(target_os = "linux")]
+pub use guard_reading::Procfs;
 pub use ids::{PackageName, RunId};
 pub use pipes::{Pipe, Pipes};
 pub use queue::{Queue, process_alive};

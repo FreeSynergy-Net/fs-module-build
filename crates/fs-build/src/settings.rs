@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 
 use serde::Deserialize;
 
-use crate::Result;
+use crate::{Machine, Result};
 
 const DEFAULT: &str = include_str!("../data/default-settings.toml");
 
@@ -21,6 +21,10 @@ pub struct Settings {
     pub stale_claim_seconds: u64,
     /// Cargo jobs per run.
     pub jobs: u32,
+    /// Test threads per test run.
+    pub test_threads: u32,
+    /// The limits of the machine (the guard).
+    pub machine: Machine,
     /// The wrapper every run starts through (no core dump, memory limit, time limit); empty = none.
     pub wrapper: Vec<String>,
     /// Folder of the shared `build.lock.N` slot files.
@@ -69,13 +73,14 @@ impl Settings {
     }
 
     /// The floor no override may drop (CLAUDE.md 7a.10: stricter yes, weaker never): every run goes through a wrapper
-    /// that sets no core dump and a memory limit.
+    /// that sets no core dump and a memory limit, and the machine guard still has limits.
     fn floor(self) -> Result<Self> {
         let text = self.wrapper.join(" ");
         if self.wrapper.is_empty() || !text.contains("ulimit -c 0") || !text.contains("limited.sh")
         {
             return Err(crate::Error::Refused("refused-wrapper"));
         }
+        self.machine.check().map_err(crate::Error::Refused)?;
         Ok(self)
     }
 
