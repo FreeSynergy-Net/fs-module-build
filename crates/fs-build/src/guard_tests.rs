@@ -206,6 +206,17 @@ fn a_guard_that_is_off_judges_nothing() {
 }
 
 #[test]
+fn a_switched_off_guard_may_carry_any_profile_and_a_switched_on_one_may_not() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("s.toml");
+    let broken = "[machine]\nenabled = false\npipes_floor = 0\nram_floor_gb = 0\nload15_ceiling = 0.0\ndisk_path = \"/srv\"\ndisk_steps = []\nhold_while_running = []\n";
+    std::fs::write(&file, broken).unwrap();
+    assert!(crate::Settings::load(Some(&file)).is_ok());
+    std::fs::write(&file, broken.replace("enabled = false", "enabled = true")).unwrap();
+    assert!(crate::Settings::load(Some(&file)).is_err());
+}
+
+#[test]
 fn the_shipped_profile_is_off_with_four_pipes() {
     let s = crate::Settings::builtin().unwrap();
     assert!(!s.machine.enabled);

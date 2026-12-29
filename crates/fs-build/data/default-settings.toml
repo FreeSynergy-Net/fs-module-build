@@ -12,7 +12,9 @@ test_threads = 4
 # (a hung build must not hold a pipe forever). The command and its arguments follow. Empty = cargo directly.
 wrapper = ["timeout", "7200", "sh", "-c", "ulimit -c 0; exec \"$0\" \"$@\"", "/srv/FreeSynergy/.scratch/limited.sh", "-m", "20G"]
 
-# Where the shared slot lock files `build.lock.1 .. build.lock.N` live (shared with build-slot.sh, one budget).
+# Where the shared slot lock files `build.lock.1 .. build.lock.N` live (shared with build-slot.sh, one budget). Who rules the budget: the lock files are the one count; each side counts the locks
+# that are held (this queue over all `pipes` files, build-slot.sh over its own N), so the number of runs is never above the LOWER of the two settings for a new start. Keep `pipes` equal to
+# the slots of build-slot.sh (4) until the script is the thin caller of this queue and has no counter of its own.
 slot_dir = "/srv/FreeSynergy/.scratch"
 # Where run objects (queue) and full logs live. Never /tmp.
 runs_dir = "/srv/FreeSynergy/.scratch/build-runs"

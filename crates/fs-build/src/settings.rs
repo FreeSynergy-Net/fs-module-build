@@ -73,14 +73,16 @@ impl Settings {
     }
 
     /// The floor no override may drop: every run goes through a wrapper that sets no core dump and a memory limit, and the
-    /// machine profile is usable (see `Machine::check`; its values are the person's, the guard can be switched off).
+    /// machine profile is usable WHILE the guard is on (see `Machine::check`; its values are the person's, and the guard can be switched off).
     fn floor(self) -> Result<Self> {
         let text = self.wrapper.join(" ");
         if self.wrapper.is_empty() || !text.contains("ulimit -c 0") || !text.contains("limited.sh")
         {
             return Err(crate::Error::Refused("refused-wrapper"));
         }
-        self.machine.check().map_err(crate::Error::Refused)?;
+        if self.machine.enabled {
+            self.machine.check().map_err(crate::Error::Refused)?;
+        }
         Ok(self)
     }
 
