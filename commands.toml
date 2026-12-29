@@ -29,7 +29,7 @@ field = [
   { name = "what", basic = "choice", required = true, read_only = true, choices = ["check", "clippy", "build", "test"], label = "build.run.what" },
   # The packages (`-p`) as one text, space separated; empty = the whole workspace.
   { name = "packages", basic = "text", read_only = true, label = "build.run.packages" },
-  { name = "asked_by", basic = "text", required = true, read_only = true, label = "build.run.asked-by" },
+  { name = "asked_by", basic = "text", required = true, read_only = true, computed = "actor", label = "build.run.asked-by" },
   { name = "priority", basic = "integer", required = true, read_only = true, label = "build.run.priority" },
   { name = "state", basic = "choice", required = true, read_only = true, choices = ["waiting", "running", "done", "failed", "refused"], label = "build.run.state" },
   { name = "asked_at", basic = "dateTime", required = true, read_only = true, label = "build.run.asked-at" },
