@@ -119,7 +119,7 @@ fn a_claim_is_won_once_and_writes_started_at_and_the_worker() {
 
 #[test]
 fn a_released_claim_can_be_claimed_again_and_is_the_only_step_back() {
-    let s = store();
+    let s = store().with_liveness(|_| false);
     let r = run();
     s.put(&r).unwrap();
     assert!(s.claim(&r.id).unwrap());

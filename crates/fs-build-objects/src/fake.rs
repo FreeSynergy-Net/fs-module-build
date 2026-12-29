@@ -31,22 +31,38 @@ impl FakePort {
     }
 
     /// The next write is refused with this host word.
+    ///
+    /// # Panics
+    ///
+    /// When another thread panicked while holding the fake's lock.
     pub fn refuse_next(&self, word: &str) {
         self.0.lock().unwrap().refuse = Some(word.to_owned());
     }
 
     /// The host fails (is unreachable) after this many more `create_many` blocks: a crash between blocks.
+    ///
+    /// # Panics
+    ///
+    /// When another thread panicked while holding the fake's lock.
     pub fn fail_after_blocks(&self, blocks: usize) {
         self.0.lock().unwrap().blocks_left = Some(blocks);
     }
 
     /// The sizes of the `create_many` blocks so far.
+    ///
+    /// # Panics
+    ///
+    /// When another thread panicked while holding the fake's lock.
     #[must_use]
     pub fn blocks(&self) -> Vec<usize> {
         self.0.lock().unwrap().blocks.clone()
     }
 
     /// Another worker changes a field behind the store's back (the revision rises).
+    ///
+    /// # Panics
+    ///
+    /// When another thread panicked while holding the fake's lock.
     pub fn touch(&self, kind: &str, id: &ObjId) {
         let mut inner = self.0.lock().unwrap();
         if let Some(o) = inner.objects.get_mut(&(kind.to_owned(), id.0.clone())) {
