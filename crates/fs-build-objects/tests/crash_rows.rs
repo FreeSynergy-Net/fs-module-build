@@ -8,7 +8,7 @@ mod support;
 
 use fs_build::{Error, RunState, RunStore};
 use fs_build_objects::{
-    BLOCK_ROWS, DIAGNOSTIC, FakePort, MAX_DIAGNOSTICS, ObjectRunStore, RUN, RunPort,
+    BLOCK_ROWS, DIAGNOSTIC, FakePort, LEASE_SECONDS, MAX_DIAGNOSTICS, ObjectRunStore, RUN, RunPort,
 };
 use support::{clock, diagnostic, failed_run_with, run, store};
 
@@ -56,6 +56,30 @@ fn a_live_claimer_is_never_robbed_but_a_dead_one_is() {
     assert!(dead.claim(&r.id).unwrap());
     dead.release_claim(&r.id).unwrap();
     assert_eq!(dead.get(&r.id).unwrap().state, RunState::Waiting);
+}
+
+/// The lease: even a claimer that looks alive loses its claim once the lease is over (the pid may have been reused); at the lease
+/// itself it is still held. The clock is settable.
+#[test]
+fn a_claim_past_its_lease_is_taken_back_even_when_its_process_looks_alive() {
+    use std::sync::atomic::{AtomicU64, Ordering};
+    static NOW_SECONDS: AtomicU64 = AtomicU64::new(0);
+    fn moving_clock() -> u128 {
+        clock() + u128::from(NOW_SECONDS.load(Ordering::SeqCst)) * 1000
+    }
+    let live =
+        ObjectRunStore::with_clock(FakePort::new(), 4242, moving_clock).with_liveness(|_| true);
+    let r = run();
+    live.put(&r).unwrap();
+    assert!(live.claim(&r.id).unwrap());
+    NOW_SECONDS.store(LEASE_SECONDS, Ordering::SeqCst);
+    assert!(
+        matches!(live.release_claim(&r.id), Err(Error::Refused("claim-held"))),
+        "at the lease itself the live claimer still holds"
+    );
+    NOW_SECONDS.store(LEASE_SECONDS + 1, Ordering::SeqCst);
+    live.release_claim(&r.id).unwrap();
+    assert_eq!(live.get(&r.id).unwrap().state, RunState::Waiting);
 }
 
 #[test]
