@@ -41,6 +41,17 @@ impl Pipes {
     /// # Errors
     /// When a lock file cannot be opened.
     pub fn try_take(&self) -> Result<Option<Pipe>> {
+        self.try_take_within(self.count)
+    }
+
+    /// Take the first free pipe, but only while fewer than `limit` of all pipes are held: a lowered limit (the machine guard) counts the
+    /// pipes held in the whole set, so it can never allow more runs than `limit`, whichever slots those runs hold.
+    ///
+    /// # Errors
+    /// When a lock file cannot be opened.
+    pub fn try_take_within(&self, limit: usize) -> Result<Option<Pipe>> {
+        let mut held = 0;
+        let mut free = None;
         for number in 1..=self.count {
             let file = OpenOptions::new()
                 .create(true)
@@ -48,10 +59,15 @@ impl Pipes {
                 .write(true)
                 .open(self.dir.join(format!("build.lock.{number}")))?;
             if file.try_lock_exclusive()? {
-                return Ok(Some(Pipe { file, number }));
+                if free.is_none() {
+                    free = Some(Pipe { file, number });
+                }
+            } else {
+                held += 1;
             }
         }
-        Ok(None)
+        // Dropping the other locks gave them back; the one kept is taken only under the limit.
+        Ok(free.filter(|_| held < limit))
     }
 }
 
@@ -75,5 +91,21 @@ mod tests {
         assert!(pipes.try_take().unwrap().is_none());
         drop(a);
         assert!(pipes.try_take().unwrap().is_some());
+    }
+
+    #[test]
+    fn a_lowered_limit_counts_the_held_pipes_of_the_whole_set() {
+        let dir = tempfile::tempdir().unwrap();
+        let pipes = Pipes::new(dir.path(), 4);
+        // two runs hold slots 3 and 4 only (taken when the limit was 4), then the guard lowers the limit to 2
+        let a = pipes.try_take().unwrap().unwrap();
+        let b = pipes.try_take().unwrap().unwrap();
+        let _c = pipes.try_take().unwrap().unwrap();
+        let _d = pipes.try_take().unwrap().unwrap();
+        drop(a);
+        drop(b);
+        // slots 1 and 2 are free, but two runs already run: a limit of 2 must not start a third
+        assert!(pipes.try_take_within(2).unwrap().is_none());
+        assert!(pipes.try_take_within(3).unwrap().is_some());
     }
 }

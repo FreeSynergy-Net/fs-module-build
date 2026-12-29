@@ -105,6 +105,15 @@ impl<S: RunStore> Queue<S> {
     /// # Errors
     /// When the store or the log cannot be written.
     pub fn pump(&self) -> Result<bool> {
+        self.pump_with(&self.guard())
+    }
+
+    /// [`Queue::pump`] under ONE verdict of the guard (a waiting loop reads the machine once per turn and uses the verdict for the
+    /// start and for its message).
+    ///
+    /// # Errors
+    /// When the store or the log cannot be written.
+    pub fn pump_with(&self, guard: &Verdict) -> Result<bool> {
         self.rescue_dead_workers()?;
         let mut waiting: Vec<_> = self
             .store
@@ -115,8 +124,8 @@ impl<S: RunStore> Queue<S> {
         if waiting.is_empty() {
             return Ok(false);
         }
-        let pipes = Pipes::new(&self.settings.slot_dir, self.guard().pipes);
-        let Some(_pipe) = pipes.try_take()? else {
+        let pipes = Pipes::new(&self.settings.slot_dir, self.settings.pipes);
+        let Some(_pipe) = pipes.try_take_within(guard.pipes)? else {
             return Ok(false);
         };
         waiting.sort_by(|a, b| (a.priority, &a.id).cmp(&(b.priority, &b.id)));
@@ -146,9 +155,10 @@ impl<S: RunStore> Queue<S> {
             if run.state.is_over() {
                 return Ok(run);
             }
-            if !self.pump()? {
+            let guard = self.guard();
+            if !self.pump_with(&guard)? {
                 // A limit of the machine that holds the queue is named once per change, so a waiting caller knows why.
-                let limit = self.guard().limit;
+                let limit = guard.limit;
                 if limit.is_some() && limit != said {
                     eprintln!(
                         "fs-build: waiting, {}",

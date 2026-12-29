@@ -22,6 +22,9 @@ pub struct DiskStep {
 /// The limits of the machine, from the settings (`[machine]`).
 #[derive(Clone, Debug, Deserialize, PartialEq)]
 pub struct Machine {
+    /// Whether the guard judges at all. OFF is the default of the user (28.12.2026: four fixed slots, no guard; `build-slot.sh`: `BUILD_SLOTS_AUTO=1` turns it on);
+    /// with it off, `verdict` returns the most pipes the settings allow and no limit.
+    pub enabled: bool,
     /// Pipes while any limit holds the queue back (and the least the guard ever returns).
     pub pipes_floor: usize,
     /// Available RAM (gigabytes) must be ABOVE this.
@@ -37,7 +40,8 @@ pub struct Machine {
 }
 
 impl Machine {
-    /// The profile must be able to hold the queue back: an override that empties the guard is refused (stricter yes, weaker never).
+    /// The profile is usable: floors above zero, a disk step, hold names a process name can carry. It does NOT compare the values with the shipped
+    /// ones: a person may set the limits as the machine needs them (the guard may be switched off, `enabled`).
     ///
     /// # Errors
     /// The name of the word that tells what is wrong.
@@ -46,7 +50,9 @@ impl Machine {
             && self.ram_floor_gb >= 1
             && self.load15_ceiling > 0.0
             && !self.disk_steps.is_empty()
-            && self.disk_steps.iter().all(|s| s.pipes >= 1);
+            && self.disk_steps.iter().all(|s| s.pipes >= 1)
+            // the kernel keeps 15 bytes of a process name in `/proc/<pid>/comm`: a longer name could never match
+            && self.hold_while_running.iter().all(|n| !n.is_empty() && n.len() <= 15);
         if sane { Ok(()) } else { Err("refused-machine") }
     }
 }
@@ -155,6 +161,12 @@ pub struct Verdict {
 /// The guard of `build-slot.sh` (`auto_slots`): the order of the rules is the script's (process, RAM, load, disk).
 #[must_use]
 pub fn verdict(machine: &Machine, max_pipes: usize, reading: &dyn Reading) -> Verdict {
+    if !machine.enabled {
+        return Verdict {
+            pipes: max_pipes,
+            limit: None,
+        };
+    }
     let floor = machine.pipes_floor.min(max_pipes).max(1);
     let held = |limit: Limit| Verdict {
         pipes: floor,

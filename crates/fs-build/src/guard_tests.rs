@@ -40,6 +40,7 @@ impl Reading for Fake {
 
 fn machine() -> Machine {
     Machine {
+        enabled: true,
         pipes_floor: 2,
         ram_floor_gb: 60,
         load15_ceiling: 20.0,
@@ -186,7 +187,33 @@ fn every_limit_names_itself_with_the_values_that_decided() {
 }
 
 #[test]
-fn a_profile_without_limits_is_refused() {
+fn a_guard_that_is_off_judges_nothing() {
+    let off = Machine {
+        enabled: false,
+        ..machine()
+    };
+    let v = verdict(
+        &off,
+        4,
+        &Fake {
+            ram: Some(1),
+            load: Some(900.0),
+            disk: Some(1),
+            running: Some(true),
+        },
+    );
+    assert_eq!((v.pipes, v.limit), (4, None));
+}
+
+#[test]
+fn the_shipped_profile_is_off_with_four_pipes() {
+    let s = crate::Settings::builtin().unwrap();
+    assert!(!s.machine.enabled);
+    assert_eq!(s.pipes, 4);
+}
+
+#[test]
+fn a_profile_that_cannot_work_is_refused() {
     assert!(machine().check().is_ok());
     for broken in [
         Machine {

@@ -40,8 +40,10 @@ SCCACHE_CONF = "/dev/null"
 RUSTFLAGS = "-C link-arg=-fuse-ld=lld -C link-arg=-Wl,--threads=2"
 
 # The machine guard (the port of the guard of build-slot.sh): limits of the machine as data. While one holds, only `pipes_floor` pipes start NEW runs.
-# A reading that cannot be taken counts as the worst case.
+# A reading that cannot be taken counts as the worst case. OFF by default: the user's rule of 28.12.2026 is four fixed pipes and no guard (as `build-slot.sh`);
+# `enabled = true` in a settings file turns the guard on.
 [machine]
+enabled = false
 pipes_floor = 2
 # Available RAM (gigabytes) must be ABOVE this.
 ram_floor_gb = 60

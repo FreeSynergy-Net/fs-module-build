@@ -21,7 +21,7 @@ What is left to complete this repo. Design: the build-queue cut (`.scratch/ideas
 - [ ] Kit row: no connection key in any run object, log or answer
 - [ ] Dead-worker check also for Windows and macOS; store the worker's start time (PID reuse)
 - [ ] Answer `ping` and cancel while `build.result` waits (wait off the executor)
-- [ ] Prove the machine guard on the real machine: one real test run through the queue under the guard (A2's order), then build-slot.sh becomes the thin caller (tool wave, no second slot counter); log streaming, memory limit as profile data (today the wrapper), ping/cancel during `build.result`
+- [ ] Prove the machine guard on the real machine: one real test run through the queue under the guard, then build-slot.sh becomes the thin caller (tool wave, no second slot counter); log streaming, memory limit as profile data (today the wrapper), ping/cancel during `build.result`
 - [ ] The wrapper is Linux data (timeout, sh, limited.sh): take it from the OS family object so Windows runs have limits too; check that rustc children die with the timeout (stop the systemd scope as a whole)
 - [ ] 21.12. Make the run kind an object (command, after-run reader, rendering) behind one trait · `What::Test` is now decided in three places; before more kinds come, one object per kind (design rule: objects instead of growing `match` chains)
 - [ ] 21.12. `TestFailure` fields are bare strings in a public type · give them meaningful objects (for example a `TestName`) instead of `String`

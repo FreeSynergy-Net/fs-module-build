@@ -72,8 +72,8 @@ impl Settings {
         settings.floor()
     }
 
-    /// The floor no override may drop (CLAUDE.md 7a.10: stricter yes, weaker never): every run goes through a wrapper
-    /// that sets no core dump and a memory limit, and the machine guard still has limits.
+    /// The floor no override may drop: every run goes through a wrapper that sets no core dump and a memory limit, and the
+    /// machine profile is usable (see `Machine::check`; its values are the person's, the guard can be switched off).
     fn floor(self) -> Result<Self> {
         let text = self.wrapper.join(" ");
         if self.wrapper.is_empty() || !text.contains("ulimit -c 0") || !text.contains("limited.sh")
