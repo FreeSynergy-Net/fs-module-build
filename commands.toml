@@ -62,3 +62,17 @@ field = [
   { name = "rendered", basic = "multilineText", read_only = true, label = "build.diagnostic.rendered" },
   { name = "packages", basic = "text", read_only = true, label = "build.diagnostic.packages" },
 ]
+
+# The machine that does a run: it is an Actor (the base kind of the object host), so a field that names "who did this" can point at it. The run is the actor: one home, no table of abilities (the door keeps a compiled floor: a non-person actor has none). No create word for a person, a bot or an AI seat. A rights field in any sheet targets the exact person kind, never Actor.
+[[kinds]]
+kind = "build-runner"
+ai_access = "read"
+object = "BuildRunner"
+names = "label"
+label = "build.runner"
+extends = ["Actor"]
+sets = [{ "set" = "records.read", "version" = 1 }]
+word_written = ["label"]
+field = [
+  { name = "label", basic = "text", required = true, read_only = true, label = "build.runner.label" },
+]
