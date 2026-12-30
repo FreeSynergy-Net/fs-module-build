@@ -21,7 +21,7 @@ names = "label"
 label = "build.run"
 sets = [{ "set" = "records.read", "version" = 1 }]
 forms = ["rows@1.0.0"]
-word_written = ["label", "repo", "what", "packages", "asked-by", "ran-by", "priority", "state", "asked-at", "started-at", "ended-at", "errors", "warnings", "reason", "worker", "log", "tests-passed", "tests-failed", "tests-skipped", "truncated", "head", "source-state"]
+word_written = ["label", "repo", "what", "packages", "asked-by", "ran-by", "priority", "state", "asked-at", "started-at", "ended-at", "errors", "warnings", "reason", "worker", "log", "tests-passed", "tests-failed", "tests-skipped", "truncated", "head", "source-state", "patch", "patch-state"]
 field = [
   { name = "label", basic = "text", required = true, read_only = true, label = "build.run.label" },
   # The folder of the project as the person named it; a flow input takes the folder reference of the files module, never a path text (card M2 of the fs-code checklist).
@@ -53,6 +53,10 @@ field = [
   { name = "head", basic = "text", read_only = true, label = "build.run.head" },
   # `dirty` = a tracked file other than .cargo/config.toml and .fs/ci-patch.toml was changed (Cargo.lock alone does not count, a changed Cargo.toml does); `clean` = none. Empty with `head`.
   { name = "source_state", basic = "choice", read_only = true, choices = ["clean", "dirty"], label = "build.run.source-state" },
+  # The git blob ids of .cargo/config.toml and .fs/ci-patch.toml in the folder when the run started (`path=<id>` or `path=absent`, space separated): the neighbour shas a patch names are part of what a run built against.
+  { name = "patch", basic = "text", read_only = true, label = "build.run.patch" },
+  # `differs` = one of the two patch files was not the committed one (another content, or only on one side); `same` = both as committed. Empty with `head`.
+  { name = "patch_state", basic = "choice", read_only = true, choices = ["same", "differs"], label = "build.run.patch-state" },
 ]
 
 # One message of the compiler. It follows its run: while the run is in the trash or gone the message is not read, and a purge of the run removes it.

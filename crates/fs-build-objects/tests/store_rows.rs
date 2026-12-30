@@ -90,6 +90,16 @@ fn the_commit_and_the_source_state_are_stored_and_read_back_and_an_old_run_has_n
     r.dirty = Some(false);
     s.put(&r).unwrap();
     assert_eq!(s.get(&r.id).unwrap().dirty, Some(false));
+    // the two patch files: their blob ids and whether they differ from the commit
+    r.patch = Some(
+        ".cargo/config.toml=absent .fs/ci-patch.toml=0123456789abcdef0123456789abcdef01234567"
+            .into(),
+    );
+    r.patch_differs = Some(true);
+    s.put(&r).unwrap();
+    let back = s.get(&r.id).unwrap();
+    assert_eq!(back.patch, r.patch);
+    assert_eq!(back.patch_differs, Some(true));
 }
 
 #[test]

@@ -61,6 +61,8 @@ mod tests {
             "head",
             "dirty",
             "clean",
+            "patch",
+            "dirty-patch",
             "none",
             "no-runs",
             "unknown-run",

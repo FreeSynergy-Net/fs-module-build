@@ -87,6 +87,13 @@ pub fn run_row(run: &BuildRun) -> Row {
         run.dirty
             .map(|d| if d { "dirty" } else { "clean" }.to_owned()),
     );
+    some(&mut row, "patch", run.patch.clone());
+    some(
+        &mut row,
+        "patch-state",
+        run.patch_differs
+            .map(|d| if d { "differs" } else { "same" }.to_owned()),
+    );
     some(&mut row, "worker", run.worker.map(|w| w.to_string()));
     some(
         &mut row,
@@ -113,6 +120,8 @@ pub fn run_changes(run: &BuildRun) -> Row {
         "reason",
         "head",
         "source-state",
+        "patch",
+        "patch-state",
         "worker",
         "log",
     ] {
@@ -206,6 +215,12 @@ pub fn run_of(row: &Row) -> Option<BuildRun> {
         dirty: field(row, "source-state").and_then(|w| match w {
             "dirty" => Some(true),
             "clean" => Some(false),
+            _ => None,
+        }),
+        patch: field(row, "patch").map(str::to_owned),
+        patch_differs: field(row, "patch-state").and_then(|w| match w {
+            "differs" => Some(true),
+            "same" => Some(false),
             _ => None,
         }),
     })

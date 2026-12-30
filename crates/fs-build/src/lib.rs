@@ -23,6 +23,8 @@ mod run;
 mod runner;
 mod settings;
 mod source_state;
+#[cfg(test)]
+mod source_state_tests;
 mod store;
 mod words;
 

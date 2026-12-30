@@ -57,6 +57,14 @@ impl<'a> Rendering<'a> {
             };
             let _ = writeln!(out, "{} {head}{state}", self.words.say("head"));
         }
+        if let Some(patch) = &run.patch {
+            let mark = if run.patch_differs == Some(true) {
+                format!(" {}", self.words.say("dirty-patch"))
+            } else {
+                String::new()
+            };
+            let _ = writeln!(out, "{} {patch}{mark}", self.words.say("patch"));
+        }
         if matches!(run.state, RunState::Waiting | RunState::Running) {
             let _ = writeln!(out, "{}", self.words.say("still-running"));
             return out;
@@ -142,5 +150,21 @@ mod tests {
         );
         r.dirty = Some(true);
         assert!(Rendering::new(&words).answer(&r).contains("DIRTY"));
+    }
+
+    #[test]
+    fn the_patch_files_are_shown_and_marked_when_they_differ_from_the_commit() {
+        let words = Words::builtin();
+        let mut r = run();
+        r.patch = Some(
+            ".cargo/config.toml=absent .fs/ci-patch.toml=0123456789abcdef0123456789abcdef01234567"
+                .into(),
+        );
+        r.patch_differs = Some(false);
+        let same = Rendering::new(&words).answer(&r);
+        assert!(same.contains("patch files .cargo/config.toml=absent .fs/ci-patch.toml=0123456789abcdef0123456789abcdef01234567"), "{same}");
+        assert!(!same.contains("DIRTY-PATCH"), "{same}");
+        r.patch_differs = Some(true);
+        assert!(Rendering::new(&words).answer(&r).contains("DIRTY-PATCH"));
     }
 }

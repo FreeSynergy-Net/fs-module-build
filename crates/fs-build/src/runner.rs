@@ -84,6 +84,8 @@ impl<'a> CargoRunner<'a> {
         if let Some(state) = crate::source_state::read(&run.repo) {
             run.head = Some(state.head);
             run.dirty = Some(state.dirty);
+            run.patch = Some(state.patch);
+            run.patch_differs = Some(state.patch_differs);
         }
         fs::create_dir_all(&self.settings.logs_dir)?;
         let log_path = self

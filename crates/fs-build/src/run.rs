@@ -156,6 +156,13 @@ pub struct BuildRun {
     /// Whether a tracked file other than the two patch files was changed when the run started; `None` with `head`.
     #[serde(default)]
     pub dirty: Option<bool>,
+    /// The git blob ids of `.cargo/config.toml` and `.fs/ci-patch.toml` as they were when the run started
+    /// (`path=<id>` or `path=absent`, space separated); `None` with `head`.
+    #[serde(default)]
+    pub patch: Option<String>,
+    /// Whether one of those two files differed from the commit when the run started; `None` with `head`.
+    #[serde(default)]
+    pub patch_differs: Option<bool>,
 }
 
 impl BuildRun {
@@ -188,6 +195,8 @@ impl BuildRun {
             reason: None,
             head: None,
             dirty: None,
+            patch: None,
+            patch_differs: None,
         }
     }
 }
@@ -215,9 +224,13 @@ mod tests {
         ))
         .expect("json");
         let object = value.as_object_mut().expect("object");
-        object.remove("head");
-        object.remove("dirty");
+        for key in ["head", "dirty", "patch", "patch_differs"] {
+            object.remove(key);
+        }
         let run: BuildRun = serde_json::from_value(value).expect("an old record reads");
-        assert_eq!((run.head, run.dirty), (None, None));
+        assert_eq!(
+            (run.head, run.dirty, run.patch, run.patch_differs),
+            (None, None, None, None)
+        );
     }
 }

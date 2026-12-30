@@ -21,6 +21,10 @@ en = "head"
 en = "DIRTY (a tracked file was changed)"
 [clean]
 en = "clean"
+[patch]
+en = "patch files"
+[dirty-patch]
+en = "DIRTY-PATCH (a patch file differs from the commit)"
 [none]
 en = "no diagnostics"
 [no-runs]
