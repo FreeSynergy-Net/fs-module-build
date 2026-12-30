@@ -3,7 +3,7 @@
 The build queue. Every build or check is a run object you can see. One queue runs N pipes (a setting), and every run returns the full result: all errors and warnings at once, sorted by file and line, the same message from two targets listed once. Releases are still built only by the CI.
 
 ```
-fs-build run --wait /srv/FreeSynergy/fs-kernel-types check -p fs-types   # ask, wait, get every diagnostic
+fs-build run --wait <repo folder> check -p <crate>   # ask, wait, get every diagnostic
 fs-build list                                                             # every run: state, who asked, counts
 fs-build result <run>                                                     # the answer of one run again
 fs-build serve                                                            # a standing consumer (optional)

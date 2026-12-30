@@ -30,7 +30,7 @@ field = [
   # The packages (`-p`) as one text, space separated; empty = the whole workspace.
   { name = "packages", basic = "text", read_only = true, label = "build.run.packages" },
   { name = "asked_by", basic = "text", required = true, read_only = true, computed = "actor", label = "build.run.asked-by" },
-  # Who did the run: a plain read-only reference to an Actor (the base kind of the object host). The runner kind (one kind `runner`) lives in fs-module-runners; the target is re-pointed there later without a tag.
+  # Who did the run: a plain read-only reference to an Actor (the base kind of the object host).
   { name = "ran_by", basic = "reference", target = "Actor", read_only = true, label = "build.run.ran-by" },
   { name = "priority", basic = "integer", required = true, read_only = true, label = "build.run.priority" },
   { name = "state", basic = "choice", required = true, read_only = true, choices = ["waiting", "running", "done", "failed", "refused"], label = "build.run.state" },
