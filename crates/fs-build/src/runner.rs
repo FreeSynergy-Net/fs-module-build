@@ -80,6 +80,11 @@ impl<'a> CargoRunner<'a> {
             run.ended_at = Some(now());
             return Ok(());
         };
+        // The facts of the sources are read BEFORE cargo starts: the run id then names the commit it started from.
+        if let Some(state) = crate::source_state::read(&run.repo) {
+            run.head = Some(state.head);
+            run.dirty = Some(state.dirty);
+        }
         fs::create_dir_all(&self.settings.logs_dir)?;
         let log_path = self
             .settings

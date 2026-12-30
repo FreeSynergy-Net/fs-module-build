@@ -63,6 +63,36 @@ fn a_run_is_stored_as_an_object_and_read_back_and_asked_by_is_never_written() {
 }
 
 #[test]
+fn the_commit_and_the_source_state_are_stored_and_read_back_and_an_old_run_has_neither() {
+    let s = store();
+    let mut r = run();
+    s.put(&r).unwrap();
+    let plain = s.get(&r.id).unwrap();
+    assert_eq!((plain.head, plain.dirty), (None, None));
+    // the facts are known when the run starts: an update writes them
+    r.head = Some("0123456789abcdef0123456789abcdef01234567".into());
+    r.dirty = Some(true);
+    s.put(&r).unwrap();
+    let back = s.get(&r.id).unwrap();
+    assert_eq!(
+        (back.head.as_deref(), back.dirty),
+        (Some("0123456789abcdef0123456789abcdef01234567"), Some(true))
+    );
+    let stored = s.port().find_by_label(RUN, r.id.as_str()).unwrap().unwrap();
+    let word = |key: &str| {
+        stored
+            .row
+            .iter()
+            .find(|(k, _)| k == key)
+            .map(|(_, v)| v.as_str())
+    };
+    assert_eq!(word("source-state"), Some("dirty"));
+    r.dirty = Some(false);
+    s.put(&r).unwrap();
+    assert_eq!(s.get(&r.id).unwrap().dirty, Some(false));
+}
+
+#[test]
 fn a_claim_is_won_once_and_writes_started_at_and_the_worker() {
     let s = store();
     let r = run();
