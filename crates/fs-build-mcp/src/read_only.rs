@@ -1,7 +1,7 @@
 //! The tools this server offers: the read-only cut of the build tool table.
 //!
 //! Pattern: Filter – a start word that bypasses consent and the allow list is not offered; the start of a run goes through `workflow.run` of the
-//! workflow module (A2 ruling 30.12.2026) once its door exists. Until then only the state of the queue is readable: `build.result` and `build.list`.
+//! workflow module (user order of 30.12.2026) once its door exists. Until then only the state of the queue is readable: `build.result` and `build.list`.
 
 use capnp_compiler::mcpgen::rt::ToolSpec;
 use fs_kernel_mcp::serve::build::BUILD_TOOLS;
