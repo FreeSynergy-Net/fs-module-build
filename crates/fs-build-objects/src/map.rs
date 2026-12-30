@@ -80,6 +80,13 @@ pub fn run_row(run: &BuildRun) -> Row {
     some(&mut row, "started-at", run.started_at.map(to_text));
     some(&mut row, "ended-at", run.ended_at.map(to_text));
     some(&mut row, "reason", run.reason.clone());
+    some(&mut row, "head", run.head.clone());
+    some(
+        &mut row,
+        "source-state",
+        run.dirty
+            .map(|d| if d { "dirty" } else { "clean" }.to_owned()),
+    );
     some(&mut row, "worker", run.worker.map(|w| w.to_string()));
     some(
         &mut row,
@@ -100,7 +107,15 @@ pub fn run_changes(run: &BuildRun) -> Row {
         )
     });
     // a field that is gone now (a released claim) is written as empty
-    for key in ["started-at", "ended-at", "reason", "worker", "log"] {
+    for key in [
+        "started-at",
+        "ended-at",
+        "reason",
+        "head",
+        "source-state",
+        "worker",
+        "log",
+    ] {
         if !row.iter().any(|(k, _)| k == key) {
             row.push(pair(key, ""));
         }
@@ -187,6 +202,12 @@ pub fn run_of(row: &Row) -> Option<BuildRun> {
         worker: number(row, "worker"),
         log: field(row, "log").map(Into::into),
         reason: field(row, "reason").map(str::to_owned),
+        head: field(row, "head").map(str::to_owned),
+        dirty: field(row, "source-state").and_then(|w| match w {
+            "dirty" => Some(true),
+            "clean" => Some(false),
+            _ => None,
+        }),
     })
 }
 

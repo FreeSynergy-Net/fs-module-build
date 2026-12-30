@@ -15,6 +15,12 @@ en = "errors"
 en = "warnings"
 [run]
 en = "run"
+[head]
+en = "head"
+[dirty]
+en = "DIRTY (a tracked file was changed)"
+[clean]
+en = "clean"
 [none]
 en = "no diagnostics"
 [no-runs]

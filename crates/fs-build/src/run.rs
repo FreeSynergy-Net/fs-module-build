@@ -150,6 +150,12 @@ pub struct BuildRun {
     pub log: Option<PathBuf>,
     /// Why it was refused or could not start (a word name or a short fact).
     pub reason: Option<String>,
+    /// The commit of the repo folder when the run started (`git rev-parse HEAD`); `None` when git could not be asked.
+    #[serde(default)]
+    pub head: Option<String>,
+    /// Whether a tracked file other than the two patch files was changed when the run started; `None` with `head`.
+    #[serde(default)]
+    pub dirty: Option<bool>,
 }
 
 impl BuildRun {
@@ -180,6 +186,8 @@ impl BuildRun {
             worker: None,
             log: None,
             reason: None,
+            head: None,
+            dirty: None,
         }
     }
 }
@@ -190,4 +198,26 @@ pub fn now() -> u128 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |d| d.as_millis())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_stored_run_of_before_the_head_was_recorded_still_reads() {
+        let mut value = serde_json::to_value(BuildRun::ask(
+            "/x".into(),
+            What::Check,
+            vec![],
+            "t".into(),
+            5,
+        ))
+        .expect("json");
+        let object = value.as_object_mut().expect("object");
+        object.remove("head");
+        object.remove("dirty");
+        let run: BuildRun = serde_json::from_value(value).expect("an old record reads");
+        assert_eq!((run.head, run.dirty), (None, None));
+    }
 }

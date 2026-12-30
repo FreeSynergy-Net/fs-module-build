@@ -21,7 +21,7 @@ names = "label"
 label = "build.run"
 sets = [{ "set" = "records.read", "version" = 1 }]
 forms = ["rows@1.0.0"]
-word_written = ["label", "repo", "what", "packages", "asked-by", "ran-by", "priority", "state", "asked-at", "started-at", "ended-at", "errors", "warnings", "reason", "worker", "log", "tests-passed", "tests-failed", "tests-skipped", "truncated"]
+word_written = ["label", "repo", "what", "packages", "asked-by", "ran-by", "priority", "state", "asked-at", "started-at", "ended-at", "errors", "warnings", "reason", "worker", "log", "tests-passed", "tests-failed", "tests-skipped", "truncated", "head", "source-state"]
 field = [
   { name = "label", basic = "text", required = true, read_only = true, label = "build.run.label" },
   # The folder of the project as the person named it; a flow input takes the folder reference of the files module, never a path text (card M2 of the fs-code checklist).
@@ -49,6 +49,10 @@ field = [
   { name = "tests_skipped", basic = "integer", read_only = true, label = "build.run.tests-skipped" },
   # How many diagnostics and failed tests were NOT stored because a run keeps at most 5000 and 1000 (the counts above stay the true numbers).
   { name = "truncated", basic = "integer", read_only = true, label = "build.run.truncated" },
+  # The commit of the repo folder when the run STARTED (git rev-parse HEAD): the run id then names one commit. Empty when git could not be asked.
+  { name = "head", basic = "text", read_only = true, label = "build.run.head" },
+  # `dirty` = a tracked file other than .cargo/config.toml and .fs/ci-patch.toml was changed (Cargo.lock alone does not count, a changed Cargo.toml does); `clean` = none. Empty with `head`.
+  { name = "source_state", basic = "choice", read_only = true, choices = ["clean", "dirty"], label = "build.run.source-state" },
 ]
 
 # One message of the compiler. It follows its run: while the run is in the trash or gone the message is not read, and a purge of the run removes it.

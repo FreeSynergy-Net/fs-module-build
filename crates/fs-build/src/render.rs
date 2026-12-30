@@ -48,6 +48,15 @@ impl<'a> Rendering<'a> {
             run.id.as_str(),
             self.words.say(run.state.word())
         );
+        if let Some(head) = &run.head {
+            // the whole commit: a row of a reviewer cites it, a shortened one cannot be checked
+            let state = match run.dirty {
+                Some(true) => format!(" {}", self.words.say("dirty")),
+                Some(false) => format!(" {}", self.words.say("clean")),
+                None => String::new(),
+            };
+            let _ = writeln!(out, "{} {head}{state}", self.words.say("head"));
+        }
         if matches!(run.state, RunState::Waiting | RunState::Running) {
             let _ = writeln!(out, "{}", self.words.say("still-running"));
             return out;
@@ -101,5 +110,37 @@ impl<'a> Rendering<'a> {
             let _ = writeln!(out, "\n{}: {}", self.words.say("log"), log.display());
         }
         out
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{BuildRun, What};
+
+    fn run() -> BuildRun {
+        BuildRun::ask("/x/repo".into(), What::Check, vec![], "test".into(), 5)
+    }
+
+    #[test]
+    fn a_run_without_the_facts_shows_no_head_line() {
+        let words = Words::builtin();
+        let text = Rendering::new(&words).answer(&run());
+        assert!(!text.contains("head "), "{text}");
+    }
+
+    #[test]
+    fn a_run_shows_its_whole_commit_and_whether_the_sources_were_changed() {
+        let words = Words::builtin();
+        let mut r = run();
+        r.head = Some("0123456789abcdef0123456789abcdef01234567".into());
+        r.dirty = Some(false);
+        assert!(
+            Rendering::new(&words)
+                .answer(&r)
+                .contains("head 0123456789abcdef0123456789abcdef01234567 clean")
+        );
+        r.dirty = Some(true);
+        assert!(Rendering::new(&words).answer(&r).contains("DIRTY"));
     }
 }
