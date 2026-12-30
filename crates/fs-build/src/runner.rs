@@ -10,7 +10,7 @@ use std::process::{Command, Stdio};
 
 use crate::junit::JunitResult;
 use crate::run::now;
-use crate::{BuildRun, Counts, Diagnostics, Level, Result, RunState, Settings, What};
+use crate::{BuildRun, Counts, Diagnostics, Level, PackageName, Result, RunState, Settings, What};
 
 const NEXTEST_CONFIG: &str = include_str!("../data/nextest-junit.toml");
 
@@ -114,23 +114,15 @@ impl<'a> CargoRunner<'a> {
             }
             None => Command::new("cargo"),
         };
-        cmd.args(args.iter().map(|a| {
-            a.replace("{nextest_config}", &nextest_config.to_string_lossy())
-                .replace("{test_threads}", &self.settings.test_threads.to_string())
-        }))
+        cmd.args(arguments(
+            args,
+            run.what == What::Test,
+            self.settings.jobs,
+            &run.packages,
+            &nextest_config,
+            self.settings.test_threads,
+        ))
         .current_dir(&run.repo);
-        // `cargo nextest` reads `-j` as its TEST THREADS (set by `{test_threads}` in the command); its build jobs are `--build-jobs`.
-        if run.what == What::Test {
-            cmd.arg("--build-jobs").arg(self.settings.jobs.to_string());
-        } else {
-            cmd.arg(format!("-j{}", self.settings.jobs));
-        }
-        if run.packages.is_empty() {
-            cmd.arg("--workspace");
-        }
-        for p in &run.packages {
-            cmd.arg("-p").arg(p.as_str());
-        }
         for (k, v) in &self.settings.env {
             if std::env::var_os(k).is_none() {
                 cmd.env(k, v);
@@ -181,9 +173,87 @@ impl<'a> CargoRunner<'a> {
     }
 }
 
+/// The words after `cargo`: the words of the kind up to a `--`, then the jobs, then the packages (`-p`, or `--workspace`), then the words from the `--` on
+/// (the flags of clippy: `-- -D warnings -W clippy::pedantic` must come last, after the packages). `cargo nextest` reads `-j` as its TEST THREADS
+/// (set by `{test_threads}` in the command); its build jobs are `--build-jobs`.
+fn arguments(
+    words: &[String],
+    is_test: bool,
+    jobs: u32,
+    packages: &[PackageName],
+    nextest_config: &Path,
+    test_threads: u32,
+) -> Vec<String> {
+    let at = words.iter().position(|w| w == "--").unwrap_or(words.len());
+    let fill = |w: &String| {
+        w.replace("{nextest_config}", &nextest_config.to_string_lossy())
+            .replace("{test_threads}", &test_threads.to_string())
+    };
+    let mut out: Vec<String> = words[..at].iter().map(fill).collect();
+    if is_test {
+        out.extend(["--build-jobs".to_owned(), jobs.to_string()]);
+    } else {
+        out.push(format!("-j{jobs}"));
+    }
+    if packages.is_empty() {
+        out.push("--workspace".to_owned());
+    }
+    for p in packages {
+        out.extend(["-p".to_owned(), p.as_str().to_owned()]);
+    }
+    out.extend(words[at..].iter().map(fill));
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_words_after_a_double_dash_come_last_after_jobs_and_packages() {
+        let words: Vec<String> = [
+            "clippy",
+            "--keep-going",
+            "--",
+            "-D",
+            "warnings",
+            "-W",
+            "clippy::pedantic",
+        ]
+        .map(String::from)
+        .to_vec();
+        let pkgs = [PackageName::parse("fs-foo").unwrap()];
+        let got = arguments(&words, false, 4, &pkgs, Path::new("/x"), 4);
+        assert_eq!(
+            got.join(" "),
+            "clippy --keep-going -j4 -p fs-foo -- -D warnings -W clippy::pedantic"
+        );
+        let all = arguments(&words, false, 2, &[], Path::new("/x"), 4);
+        assert_eq!(
+            all.join(" "),
+            "clippy --keep-going -j2 --workspace -- -D warnings -W clippy::pedantic"
+        );
+    }
+
+    #[test]
+    fn a_test_run_takes_build_jobs_and_the_thread_words_and_a_kind_without_a_double_dash_is_unchanged()
+     {
+        let words: Vec<String> = [
+            "nextest",
+            "run",
+            "--test-threads",
+            "{test_threads}",
+            "--config-file",
+            "{nextest_config}",
+        ]
+        .map(String::from)
+        .to_vec();
+        let got = arguments(&words, true, 4, &[], Path::new("/n.toml"), 3);
+        assert_eq!(
+            got.join(" "),
+            "nextest run --test-threads 3 --config-file /n.toml --build-jobs 4 --workspace"
+        );
+    }
 
     #[test]
     fn exit_zero_without_a_readable_test_report_is_failed_not_done() {

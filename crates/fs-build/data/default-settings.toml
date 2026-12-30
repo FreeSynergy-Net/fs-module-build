@@ -60,6 +60,7 @@ hold_while_running = ["llama-server"]
 # What each kind of run calls (never a user-given command line). `{nextest_config}` is replaced by the config file the queue writes.
 [commands]
 check = ["check", "--keep-going", "--message-format=json"]
-clippy = ["clippy", "--keep-going", "--message-format=json"]
+# the gate of the CI: all targets, all features, `-D warnings -W clippy::pedantic` (the words after `--` come last, after the packages); the CI also runs it with --locked, which a patch-only head cannot
+clippy = ["clippy", "--all-targets", "--all-features", "--keep-going", "--message-format=json", "--", "-D", "warnings", "-W", "clippy::pedantic"]
 build = ["build", "--keep-going", "--message-format=json"]
 test = ["nextest", "run", "--no-fail-fast", "--test-threads", "{test_threads}", "--cargo-message-format", "json", "--config-file", "{nextest_config}"]
