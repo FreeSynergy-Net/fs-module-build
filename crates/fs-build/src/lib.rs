@@ -22,6 +22,7 @@ mod render;
 mod run;
 mod runner;
 mod settings;
+mod source_state;
 mod store;
 mod words;
 
@@ -37,5 +38,6 @@ pub use render::Rendering;
 pub use run::{BuildRun, Counts, RunState, TestCounts, TestFailure, What, now};
 pub use runner::CargoRunner;
 pub use settings::Settings;
+pub use source_state::{SourceState, changed_paths, dirty_of};
 pub use store::{Claimer, DirRunStore, RunStore};
 pub use words::Words;
