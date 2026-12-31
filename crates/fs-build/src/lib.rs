@@ -7,6 +7,7 @@
 
 #![warn(missing_docs)]
 
+mod cargo_home;
 mod diagnostic;
 mod error;
 mod guard;

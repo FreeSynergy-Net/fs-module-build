@@ -3,9 +3,32 @@
 //! Pattern: Adapter – `quick-junit` (nextest's own crate) reads the XML; this turns its report into the counts and the
 //! failed tests of a run. libtest's JSON is unstable and not used.
 
+use std::path::Path;
+
 use quick_junit::{Report, TestCaseStatus};
 
-use crate::{TestCounts, TestFailure};
+use crate::{Result, TestCounts, TestFailure};
+
+const NEXTEST_CONFIG: &str = include_str!("../data/nextest-junit.toml");
+
+/// The nextest config of one run: the template (data) with the `JUnit` path of this run, written by the TOML writer so
+/// that a backslash or a quote in the path is escaped right on every OS.
+pub(crate) fn nextest_config_for(junit: &Path) -> Result<String> {
+    let mut config: toml::Table = NEXTEST_CONFIG
+        .parse()
+        .map_err(|e| std::io::Error::other(format!("nextest template: {e}")))?;
+    let path = config
+        .get_mut("profile")
+        .and_then(|p| p.get_mut("default"))
+        .and_then(|p| p.get_mut("junit"))
+        .and_then(toml::Value::as_table_mut)
+        .ok_or_else(|| std::io::Error::other("nextest template has no junit table"))?;
+    path.insert(
+        "path".into(),
+        toml::Value::String(junit.to_string_lossy().into_owned()),
+    );
+    toml::to_string(&config).map_err(|e| std::io::Error::other(e.to_string()).into())
+}
 
 /// The result of reading a report.
 #[derive(Debug, Default, PartialEq, Eq)]

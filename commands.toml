@@ -21,7 +21,7 @@ names = "label"
 label = "build.run"
 sets = [{ "set" = "records.read", "version" = 1 }]
 forms = ["rows@1.0.0"]
-word_written = ["label", "repo", "what", "packages", "asked-by", "ran-by", "priority", "state", "asked-at", "started-at", "ended-at", "errors", "warnings", "reason", "worker", "log", "tests-passed", "tests-failed", "tests-skipped", "truncated", "head", "source-state", "patch", "patch-state", "config"]
+word_written = ["label", "repo", "what", "packages", "asked-by", "ran-by", "priority", "state", "asked-at", "started-at", "ended-at", "errors", "warnings", "reason", "worker", "log", "tests-passed", "tests-failed", "tests-skipped", "truncated", "head", "source-state", "patch", "patch-state", "config", "config-id"]
 field = [
   { name = "label", basic = "text", required = true, read_only = true, label = "build.run.label" },
   # The folder of the project as the person named it; a flow input takes the folder reference of the files module, never a path text (card M2 of the fs-code checklist).
@@ -58,6 +58,8 @@ field = [
   # `differs` = one of the two patch files was not the committed one (another content, or only on one side); `same` = both as committed. Empty with `head`.
   # The cargo config file the run was asked to build with (`--config <file>`, an absolute path); empty = none.
   { name = "config", basic = "text", read_only = true, label = "build.run.config" },
+  # The git blob id of that config file when the run started: the content the run built with.
+  { name = "config_id", basic = "text", read_only = true, label = "build.run.config-id" },
   { name = "patch_state", basic = "choice", read_only = true, choices = ["same", "differs"], label = "build.run.patch-state" },
 ]
 

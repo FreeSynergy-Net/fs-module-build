@@ -166,6 +166,9 @@ pub struct BuildRun {
     /// A cargo config file the run was asked to build with (`--config <file>`, an absolute path below the allowed folder), if any.
     #[serde(default)]
     pub config: Option<PathBuf>,
+    /// The git blob id of that file as it was when the run started (the content the run built with); `None` without a config or when git could not be asked.
+    #[serde(default)]
+    pub config_id: Option<String>,
 }
 
 impl BuildRun {
@@ -201,6 +204,7 @@ impl BuildRun {
             patch: None,
             patch_differs: None,
             config: None,
+            config_id: None,
         }
     }
 }
@@ -228,7 +232,14 @@ mod tests {
         ))
         .expect("json");
         let object = value.as_object_mut().expect("object");
-        for key in ["head", "dirty", "patch", "patch_differs", "config"] {
+        for key in [
+            "head",
+            "dirty",
+            "patch",
+            "patch_differs",
+            "config",
+            "config_id",
+        ] {
             object.remove(key);
         }
         let run: BuildRun = serde_json::from_value(value).expect("an old record reads");

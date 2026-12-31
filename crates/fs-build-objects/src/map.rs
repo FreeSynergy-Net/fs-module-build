@@ -90,6 +90,7 @@ pub fn run_row(run: &BuildRun) -> Row {
             .map(|d| if d { "dirty" } else { "clean" }.to_owned()),
     );
     some(&mut row, "patch", run.patch.clone());
+    some(&mut row, "config-id", run.config_id.clone());
     some(
         &mut row,
         "config",
@@ -130,6 +131,7 @@ pub fn run_changes(run: &BuildRun) -> Row {
         "patch",
         "patch-state",
         "config",
+        "config-id",
         "worker",
         "log",
     ] {
@@ -227,6 +229,7 @@ pub fn run_of(row: &Row) -> Option<BuildRun> {
         }),
         patch: field(row, "patch").map(str::to_owned),
         config: field(row, "config").map(PathBuf::from),
+        config_id: field(row, "config-id").map(str::to_owned),
         patch_differs: field(row, "patch-state").and_then(|w| match w {
             "differs" => Some(true),
             "same" => Some(false),

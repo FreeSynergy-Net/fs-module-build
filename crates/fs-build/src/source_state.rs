@@ -104,6 +104,22 @@ fn patch_facts(repo: &Path) -> (String, bool) {
     (parts.join(" "), differs)
 }
 
+/// The facts of the sources are read BEFORE cargo starts: the run id then names the commit it started from.
+pub(crate) fn record(run: &mut crate::BuildRun) {
+    if let Some(state) = read(&run.repo) {
+        run.head = Some(state.head);
+        run.dirty = Some(state.dirty);
+        run.patch = Some(state.patch);
+        run.patch_differs = Some(state.patch_differs);
+    }
+}
+
+/// The git blob id of one file (`git hash-object`, run in `repo`): what a run that was asked for that file really built with.
+#[must_use]
+pub fn blob_id(repo: &Path, file: &Path) -> Option<String> {
+    git(repo, &["hash-object", "--", &file.to_string_lossy()])
+}
+
 fn git(repo: &Path, args: &[&str]) -> Option<String> {
     let out = Command::new("git")
         .arg("-C")

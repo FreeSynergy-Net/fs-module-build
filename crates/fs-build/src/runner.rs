@@ -8,30 +8,9 @@ use std::io::{BufReader, Cursor, Write};
 use std::path::Path;
 use std::process::{Command, Stdio};
 
-use crate::junit::JunitResult;
+use crate::junit::{JunitResult, nextest_config_for};
 use crate::run::now;
 use crate::{BuildRun, Counts, Diagnostics, Level, PackageName, Result, RunState, Settings, What};
-
-const NEXTEST_CONFIG: &str = include_str!("../data/nextest-junit.toml");
-
-/// The nextest config of one run: the template (data) with the `JUnit` path of this run, written by the TOML writer so
-/// that a backslash or a quote in the path is escaped right on every OS.
-fn nextest_config_for(junit: &Path) -> Result<String> {
-    let mut config: toml::Table = NEXTEST_CONFIG
-        .parse()
-        .map_err(|e| std::io::Error::other(format!("nextest template: {e}")))?;
-    let path = config
-        .get_mut("profile")
-        .and_then(|p| p.get_mut("default"))
-        .and_then(|p| p.get_mut("junit"))
-        .and_then(toml::Value::as_table_mut)
-        .ok_or_else(|| std::io::Error::other("nextest template has no junit table"))?;
-    path.insert(
-        "path".into(),
-        toml::Value::String(junit.to_string_lossy().into_owned()),
-    );
-    toml::to_string(&config).map_err(|e| std::io::Error::other(e.to_string()).into())
-}
 
 /// How a run ends: cargo's own exit, the errors it reported, and whether a test run left no readable report (a silent
 /// pass is never `Done`).
@@ -56,14 +35,41 @@ fn reason_of(cargo_succeeded: bool, code: Option<i32>, report_missing: bool) -> 
     }
 }
 
-/// The facts of the sources are read BEFORE cargo starts: the run id then names the commit it started from.
-fn record_source_state(run: &mut BuildRun) {
-    if let Some(state) = crate::source_state::read(&run.repo) {
-        run.head = Some(state.head);
-        run.dirty = Some(state.dirty);
-        run.patch = Some(state.patch);
-        run.patch_differs = Some(state.patch_differs);
+/// Reads what cargo said into the run: counts, diagnostics, the test report of a test run, the state and the reason.
+fn fill_result(
+    run: &mut BuildRun,
+    output: &std::process::Output,
+    junit: &Path,
+    log: &mut std::fs::File,
+) -> Result<()> {
+    log.write_all(&output.stdout)?;
+    let diagnostics = Diagnostics::collect(BufReader::new(Cursor::new(&output.stdout)));
+    run.counts = Counts {
+        errors: diagnostics.count(Level::Error),
+        warnings: diagnostics.count(Level::Warning),
+    };
+    run.diagnostics = diagnostics.0;
+    let mut report_missing = false;
+    if run.what == What::Test {
+        if let Some(result) = fs::read_to_string(junit)
+            .ok()
+            .and_then(|xml| JunitResult::read(&xml))
+        {
+            run.tests = result.counts;
+            run.failed_tests = result.failures;
+        } else {
+            report_missing = true;
+        }
     }
+    run.state = settle(output.status.success(), run.counts.errors, report_missing);
+    if run.state == RunState::Failed && run.counts.errors == 0 && run.tests.failed == 0 {
+        run.reason = Some(reason_of(
+            output.status.success(),
+            output.status.code(),
+            report_missing,
+        ));
+    }
+    Ok(())
 }
 
 /// The executor.
@@ -90,7 +96,7 @@ impl<'a> CargoRunner<'a> {
             run.ended_at = Some(now());
             return Ok(());
         };
-        record_source_state(run);
+        crate::source_state::record(run);
         fs::create_dir_all(&self.settings.logs_dir)?;
         let log_path = self
             .settings
@@ -125,9 +131,15 @@ impl<'a> CargoRunner<'a> {
             }
             None => Command::new("cargo"),
         };
-        if let Some(config) = &run.config {
-            cmd.arg("--config").arg(config);
-        }
+        let run_home = match crate::cargo_home::for_run(&self.settings.logs_dir, run) {
+            Ok(home) => home,
+            Err(reason) => {
+                run.state = RunState::Failed;
+                run.reason = Some(reason);
+                run.ended_at = Some(now());
+                return Ok(());
+            }
+        };
         cmd.args(arguments(
             args,
             run.what == What::Test,
@@ -142,11 +154,20 @@ impl<'a> CargoRunner<'a> {
                 cmd.env(k, v);
             }
         }
+        if let Some(home) = &run_home {
+            // The id names the COPY the run builds with, not the original that may change meanwhile.
+            run.config_id = crate::source_state::blob_id(&run.repo, &home.join("config.toml"));
+            cmd.env("CARGO_HOME", home);
+        }
         cmd.env("CARGO_TARGET_DIR", &target)
             .env("PATH", self.settings.path_with_extra());
         cmd.stdout(Stdio::piped()).stderr(Stdio::from(err_log));
 
-        let output = match cmd.output() {
+        let finished = cmd.output();
+        if let Some(home) = &run_home {
+            crate::cargo_home::remove(home);
+        }
+        let output = match finished {
             Ok(o) => o,
             Err(e) => {
                 run.state = RunState::Failed;
@@ -155,33 +176,7 @@ impl<'a> CargoRunner<'a> {
                 return Ok(());
             }
         };
-        log.write_all(&output.stdout)?;
-        let diagnostics = Diagnostics::collect(BufReader::new(Cursor::new(&output.stdout)));
-        run.counts = Counts {
-            errors: diagnostics.count(Level::Error),
-            warnings: diagnostics.count(Level::Warning),
-        };
-        run.diagnostics = diagnostics.0;
-        let mut report_missing = false;
-        if run.what == What::Test {
-            if let Some(result) = fs::read_to_string(&junit)
-                .ok()
-                .and_then(|xml| JunitResult::read(&xml))
-            {
-                run.tests = result.counts;
-                run.failed_tests = result.failures;
-            } else {
-                report_missing = true;
-            }
-        }
-        run.state = settle(output.status.success(), run.counts.errors, report_missing);
-        if run.state == RunState::Failed && run.counts.errors == 0 && run.tests.failed == 0 {
-            run.reason = Some(reason_of(
-                output.status.success(),
-                output.status.code(),
-                report_missing,
-            ));
-        }
+        fill_result(run, &output, &junit, &mut log)?;
         run.ended_at = Some(now());
         Ok(())
     }

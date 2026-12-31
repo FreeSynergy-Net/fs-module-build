@@ -58,7 +58,11 @@ impl<'a> Rendering<'a> {
             let _ = writeln!(out, "{} {head}{state}", self.words.say("head"));
         }
         if let Some(config) = &run.config {
-            let _ = writeln!(out, "{} {}", self.words.say("config"), config.display());
+            let id = run
+                .config_id
+                .as_deref()
+                .map_or_else(String::new, |i| format!(" ({i})"));
+            let _ = writeln!(out, "{} {}{id}", self.words.say("config"), config.display());
         }
         if let Some(patch) = &run.patch {
             let mark = if run.patch_differs == Some(true) {
@@ -160,10 +164,13 @@ mod tests {
         let words = Words::builtin();
         let mut r = run();
         assert!(!Rendering::new(&words).answer(&r).contains("config "));
-        r.config = Some("/srv/FreeSynergy/x/.fs/ci-patch.toml".into());
+        r.config = Some("/work/x/.fs/ci-patch.toml".into());
+        r.config_id = Some("0123456789abcdef0123456789abcdef01234567".into());
         let text = Rendering::new(&words).answer(&r);
         assert!(
-            text.contains("config /srv/FreeSynergy/x/.fs/ci-patch.toml"),
+            text.contains(
+                "config /work/x/.fs/ci-patch.toml (0123456789abcdef0123456789abcdef01234567)"
+            ),
             "{text}"
         );
     }
