@@ -135,3 +135,28 @@ fn a_repo_outside_the_root_is_stored_as_refused() {
         .unwrap();
     assert_eq!(run.state, RunState::Refused);
 }
+
+#[test]
+fn a_config_file_below_the_allowed_folder_is_kept_and_any_other_is_refused() {
+    let dir = tempfile::tempdir().unwrap();
+    let q = queue(dir.path());
+    let r = repo(dir.path());
+    let good = dir.path().join("patch.toml");
+    std::fs::write(&good, "").unwrap();
+    let run = q
+        .ask_with_config(&r, What::Check, vec![], "t", 5, Some(&good))
+        .unwrap();
+    assert_eq!(run.state, RunState::Waiting);
+    assert_eq!(run.config, Some(good.canonicalize().unwrap()));
+    // a file that does not exist (cargo would read the word as a key) and a folder are refused with their reason
+    for bad in [dir.path().join("absent.toml"), dir.path().to_owned()] {
+        let run = q
+            .ask_with_config(&r, What::Check, vec![], "t", 5, Some(&bad))
+            .unwrap();
+        assert_eq!(run.state, RunState::Refused, "{bad:?}");
+        assert_eq!(run.reason.as_deref(), Some("refused-config"));
+    }
+    // no config: nothing changes
+    let run = q.ask(&r, What::Check, vec![], "t", 5).unwrap();
+    assert_eq!((run.state, run.config), (RunState::Waiting, None));
+}

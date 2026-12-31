@@ -63,6 +63,8 @@ mod tests {
             "clean",
             "patch",
             "dirty-patch",
+            "refused-config",
+            "config",
             "none",
             "no-runs",
             "unknown-run",

@@ -163,6 +163,9 @@ pub struct BuildRun {
     /// Whether one of those two files differed from the commit when the run started; `None` with `head`.
     #[serde(default)]
     pub patch_differs: Option<bool>,
+    /// A cargo config file the run was asked to build with (`--config <file>`, an absolute path below the allowed folder), if any.
+    #[serde(default)]
+    pub config: Option<PathBuf>,
 }
 
 impl BuildRun {
@@ -197,6 +200,7 @@ impl BuildRun {
             dirty: None,
             patch: None,
             patch_differs: None,
+            config: None,
         }
     }
 }
@@ -224,7 +228,7 @@ mod tests {
         ))
         .expect("json");
         let object = value.as_object_mut().expect("object");
-        for key in ["head", "dirty", "patch", "patch_differs"] {
+        for key in ["head", "dirty", "patch", "patch_differs", "config"] {
             object.remove(key);
         }
         let run: BuildRun = serde_json::from_value(value).expect("an old record reads");

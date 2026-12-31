@@ -57,6 +57,9 @@ impl<'a> Rendering<'a> {
             };
             let _ = writeln!(out, "{} {head}{state}", self.words.say("head"));
         }
+        if let Some(config) = &run.config {
+            let _ = writeln!(out, "{} {}", self.words.say("config"), config.display());
+        }
         if let Some(patch) = &run.patch {
             let mark = if run.patch_differs == Some(true) {
                 format!(" {}", self.words.say("dirty-patch"))
@@ -150,6 +153,19 @@ mod tests {
         );
         r.dirty = Some(true);
         assert!(Rendering::new(&words).answer(&r).contains("DIRTY"));
+    }
+
+    #[test]
+    fn the_config_file_of_the_run_is_shown() {
+        let words = Words::builtin();
+        let mut r = run();
+        assert!(!Rendering::new(&words).answer(&r).contains("config "));
+        r.config = Some("/srv/FreeSynergy/x/.fs/ci-patch.toml".into());
+        let text = Rendering::new(&words).answer(&r);
+        assert!(
+            text.contains("config /srv/FreeSynergy/x/.fs/ci-patch.toml"),
+            "{text}"
+        );
     }
 
     #[test]

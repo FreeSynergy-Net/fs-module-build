@@ -100,6 +100,10 @@ fn the_commit_and_the_source_state_are_stored_and_read_back_and_an_old_run_has_n
     let back = s.get(&r.id).unwrap();
     assert_eq!(back.patch, r.patch);
     assert_eq!(back.patch_differs, Some(true));
+    // the cargo config file the run was asked to use
+    r.config = Some("/srv/FreeSynergy/x/.fs/ci-patch.toml".into());
+    s.put(&r).unwrap();
+    assert_eq!(s.get(&r.id).unwrap().config, r.config);
 }
 
 #[test]

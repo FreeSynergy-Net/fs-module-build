@@ -71,6 +71,23 @@ impl<S: RunStore> Queue<S> {
         asked_by: &str,
         priority: u8,
     ) -> Result<BuildRun> {
+        self.ask_with_config(repo, what, packages, asked_by, priority, None)
+    }
+
+    /// [`Queue::ask`] with a cargo config file (`--config <file>`, for example the `.fs/ci-patch.toml` of a patch-only head): it
+    /// must be a file below the allowed folder, else the run is stored as refused (`refused-config`).
+    ///
+    /// # Errors
+    /// When the store cannot be written.
+    pub fn ask_with_config(
+        &self,
+        repo: &Path,
+        what: What,
+        packages: Vec<PackageName>,
+        asked_by: &str,
+        priority: u8,
+        config: Option<&Path>,
+    ) -> Result<BuildRun> {
         let resolved = repo.canonicalize().unwrap_or_else(|_| repo.to_owned());
         let mut run = BuildRun::ask(
             resolved.clone(),
@@ -86,9 +103,18 @@ impl<S: RunStore> Queue<S> {
             .canonicalize()
             .unwrap_or_else(|_| self.settings.repo_root.clone());
         let allowed = resolved.starts_with(&root) && resolved.join("Cargo.toml").is_file();
+        let config = config.map(|c| c.canonicalize().unwrap_or_else(|_| c.to_owned()));
+        let config_ok = config
+            .as_ref()
+            .is_none_or(|c| c.starts_with(&root) && c.is_file());
+        run.config = config;
         if !allowed {
             run.state = RunState::Refused;
             run.reason = Some("refused-repo".into());
+            run.ended_at = Some(now());
+        } else if !config_ok {
+            run.state = RunState::Refused;
+            run.reason = Some("refused-config".into());
             run.ended_at = Some(now());
         } else if !self.settings.commands.contains_key(what.name()) {
             run.state = RunState::Refused;

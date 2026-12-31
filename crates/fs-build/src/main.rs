@@ -44,6 +44,10 @@ enum Command {
         /// Packages (`-p`); none = the workspace.
         #[arg(short = 'p', long = "package")]
         packages: Vec<String>,
+        /// A cargo config file for this run (`cargo --config <file>`), a file below the allowed folder; for example the
+        /// `.fs/ci-patch.toml` of a patch-only head.
+        #[arg(long)]
+        config: Option<PathBuf>,
     },
     /// Print the answer of a run.
     Result {
@@ -89,6 +93,7 @@ fn go(cli: Cli, words: &Words) -> fs_build::Result<ExitCode> {
             repo,
             what,
             packages,
+            config,
         } => {
             let what = What::parse(&what).ok_or(Error::Refused("refused-what"))?;
             let packages = packages
@@ -96,7 +101,14 @@ fn go(cli: Cli, words: &Words) -> fs_build::Result<ExitCode> {
                 .map(|p| PackageName::parse(p))
                 .collect::<fs_build::Result<Vec<_>>>()?;
             let asked_by = asked_by.unwrap_or_else(|| format!("process {}", std::process::id()));
-            let run = queue.ask(&repo, what, packages, &asked_by, priority)?;
+            let run = queue.ask_with_config(
+                &repo,
+                what,
+                packages,
+                &asked_by,
+                priority,
+                config.as_deref(),
+            )?;
             if !wait {
                 println!("{}", run.id.as_str());
                 return Ok(ExitCode::SUCCESS);

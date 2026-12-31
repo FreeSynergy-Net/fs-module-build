@@ -8,6 +8,8 @@ use fs_build::{
     What,
 };
 
+use std::path::PathBuf;
+
 use crate::port::Row;
 use crate::time::{from_text, to_text};
 
@@ -90,6 +92,11 @@ pub fn run_row(run: &BuildRun) -> Row {
     some(&mut row, "patch", run.patch.clone());
     some(
         &mut row,
+        "config",
+        run.config.as_ref().map(|c| c.display().to_string()),
+    );
+    some(
+        &mut row,
         "patch-state",
         run.patch_differs
             .map(|d| if d { "differs" } else { "same" }.to_owned()),
@@ -122,6 +129,7 @@ pub fn run_changes(run: &BuildRun) -> Row {
         "source-state",
         "patch",
         "patch-state",
+        "config",
         "worker",
         "log",
     ] {
@@ -218,6 +226,7 @@ pub fn run_of(row: &Row) -> Option<BuildRun> {
             _ => None,
         }),
         patch: field(row, "patch").map(str::to_owned),
+        config: field(row, "config").map(PathBuf::from),
         patch_differs: field(row, "patch-state").and_then(|w| match w {
             "differs" => Some(true),
             "same" => Some(false),

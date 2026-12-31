@@ -37,6 +37,10 @@ en = "the test run ended without a readable test report"
 en = "this kind of run is not supported yet"
 [refused-repo]
 en = "the repo is outside the allowed folder"
+[refused-config]
+en = "the config file is not a file below the allowed folder"
+[config]
+en = "config"
 [refused-wrapper]
 en = "the settings must keep the wrapper with the memory limit and no core dump"
 [refused-package]
