@@ -27,6 +27,11 @@ fs4 = "0.13"
 # nextest's own JUnit reader: we write no parser of our own.
 quick-junit = "0.8"
 thiserror = "2"
+# The kind `rpm` (package.rs): the one description of a package and the writer of its file; both ours, nothing signs and nothing is published here.
+fs-lib-package-spec = { version = "0.1.0", registry = "freesynergy" }
+fs-format-rpm = { version = "0.0.1", registry = "freesynergy" }
+# The checksum file of the package (already in the lock through the rpm writer).
+sha2 = "0.10"
 clap = { version = "4.6", features = ["derive", "env"] }
 
 [dev-dependencies]

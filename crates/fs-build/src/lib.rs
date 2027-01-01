@@ -17,6 +17,7 @@ mod guard_reading;
 mod guard_tests;
 mod ids;
 mod junit;
+mod package;
 mod pipes;
 mod queue;
 mod render;
@@ -26,6 +27,8 @@ mod settings;
 mod source_state;
 #[cfg(test)]
 mod source_state_tests;
+#[cfg(test)]
+mod package_tests;
 mod store;
 mod words;
 

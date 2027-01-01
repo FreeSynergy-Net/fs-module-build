@@ -21,6 +21,8 @@ pub enum What {
     Build,
     /// Tests (`cargo nextest`), not served yet.
     Test,
+    /// An `.rpm` of a folders-only package, made from the repo's `.fs/release.toml` (no cargo, no signing, no publishing).
+    Rpm,
 }
 
 impl What {
@@ -32,13 +34,14 @@ impl What {
             Self::Clippy => "clippy",
             Self::Build => "build",
             Self::Test => "test",
+            Self::Rpm => "rpm",
         }
     }
 
     /// Read a kind from the edge.
     #[must_use]
     pub fn parse(text: &str) -> Option<Self> {
-        [Self::Check, Self::Clippy, Self::Build, Self::Test]
+        [Self::Check, Self::Clippy, Self::Build, Self::Test, Self::Rpm]
             .into_iter()
             .find(|w| w.name() == text)
     }

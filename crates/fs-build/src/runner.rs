@@ -90,6 +90,10 @@ impl<'a> CargoRunner<'a> {
     /// # Errors
     /// When the log cannot be written; a cargo that cannot start is a `Failed` run, not an error.
     pub fn execute(&self, run: &mut BuildRun) -> Result<()> {
+        if run.what == What::Rpm {
+            crate::source_state::record(run);
+            return crate::package::execute(&self.settings, run);
+        }
         let Some(args) = self.settings.commands.get(run.what.name()) else {
             run.state = RunState::Refused;
             run.reason = Some("refused-what".into());
