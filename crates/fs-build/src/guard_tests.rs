@@ -219,10 +219,10 @@ fn a_switched_off_guard_may_carry_any_profile_and_a_switched_on_one_may_not() {
 }
 
 #[test]
-fn the_shipped_profile_is_off_with_four_pipes() {
+fn the_shipped_profile_is_off_with_three_pipes() {
     let s = crate::Settings::builtin().unwrap();
     assert!(!s.machine.enabled);
-    assert_eq!(s.pipes, 4);
+    assert_eq!(s.pipes, 3);
 }
 
 #[test]
