@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   msrv:
-    uses: FreeSynergy-Net/fs-tool-release/.github/workflows/ci.yml@cf908a3c1ebe8a560e8dbb1b4fb6334bc5eeebf8
+    uses: FreeSynergy-Net/fs-tool-release/.github/workflows/ci.yml@f5fc018c6a1618b49bc55f93e2bdadcbc0891990
     with:
       msrv: "1.95"
       rules: false
